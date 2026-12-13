@@ -2,7 +2,7 @@ import '../global.css';
 
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, type Theme } from '@react-navigation/native';
@@ -11,7 +11,7 @@ import { colors } from '@mygolfpassport/shared';
 
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { bodyFont, fontsToLoad } from '@/lib/fonts';
-import { registerForPushNotifications } from '@/lib/push';
+import { registerForPushNotifications, subscribeToTeeTimePushTaps } from '@/lib/push';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -70,6 +70,19 @@ function RootNavigator() {
   }, [session?.user.id]);
 
   const authPending = loading || (session && profileComplete === null);
+
+  // Tapping a "friend posted a tee time" push opens Social → Tee times
+  // (spec §4e). Only once the signed-in stack is mounted; a tap that
+  // cold-started the app is picked up here too. `at` makes the Social
+  // screen switch tabs even when it is already open with tab=teetimes.
+  const router = useRouter();
+  const signedInReady = !authPending && !!session && profileComplete === true;
+  useEffect(() => {
+    if (!signedInReady) return;
+    return subscribeToTeeTimePushTaps(() => {
+      router.navigate({ pathname: '/(tabs)/social', params: { tab: 'teetimes', at: String(Date.now()) } });
+    });
+  }, [signedInReady, router]);
 
   useEffect(() => {
     if (!authPending) {

@@ -19,6 +19,40 @@ Notifications.setNotificationHandler({
 });
 
 /**
+ * Push-tap routing (docs/OPEN_TEE_TIMES_SPEC.md §4e). Calls `onTeeTime`
+ * when the user taps a push whose data.type is 'tee_time' — both while the
+ * app runs and for the tap that cold-started it. Other push types keep
+ * today's behaviour (the app just opens). Returns an unsubscribe function.
+ *
+ * Each response is handled once: getLastNotificationResponseAsync keeps
+ * returning the same tap for the whole app session, and this is
+ * re-subscribed whenever the signed-in state changes.
+ */
+const handledResponses = new Set<string>();
+
+export function subscribeToTeeTimePushTaps(onTeeTime: () => void): () => void {
+  function handle(response: Notifications.NotificationResponse | null) {
+    if (!response) return;
+    if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const id = response.notification.request.identifier;
+    if (handledResponses.has(id)) return;
+    handledResponses.add(id);
+    const data = response.notification.request.content.data as { type?: unknown } | undefined;
+    if (data?.type === 'tee_time') onTeeTime();
+  }
+
+  let active = true;
+  Notifications.getLastNotificationResponseAsync()
+    .then((r) => { if (active) handle(r); })
+    .catch(() => {});
+  const sub = Notifications.addNotificationResponseReceivedListener(handle);
+  return () => {
+    active = false;
+    sub.remove();
+  };
+}
+
+/**
  * Records why registration stopped without saving a token, in
  * public.push_registration_log (insert-only for clients). Best effort —
  * never throws.

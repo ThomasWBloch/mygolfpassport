@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { colors } from '@mygolfpassport/shared';
@@ -27,9 +27,16 @@ export default function SocialScreen() {
   // Matches web, where /social defaults to the Feed subtab — overridable via
   // ?tab= so other screens (e.g. Home's "Find friends" CTA) can deep-link
   // straight into a specific subtab.
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const { tab: tabParam, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
   const initialTab = tabParam && VALID_TABS.has(tabParam as SubTab) ? (tabParam as SubTab) : 'feed';
   const [tab, setTab] = useState<SubTab>(initialTab);
+
+  // The screen stays mounted as a tab, so a later ?tab= (a push tap, the
+  // club page's "All open tee times →") must switch the subtab too. `at` is
+  // a timestamp those links add so the same tab param still counts as new.
+  useEffect(() => {
+    if (tabParam && VALID_TABS.has(tabParam as SubTab)) setTab(tabParam as SubTab);
+  }, [tabParam, at]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper.cream }}>

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '@mygolfpassport/shared';
 
 import BackHeader from '@/components/BackHeader';
+import ClubTeeTimes from '@/components/ClubTeeTimes';
 import GolfersListAccordion from '@/components/GolfersListAccordion';
 import ReportIncorrectInfoLink from '@/components/ReportIncorrectInfoLink';
 import { useAuth } from '@/lib/auth-context';
@@ -184,6 +185,10 @@ export default function ClubScreen() {
               })}
             </View>
           ))}
+
+          {/* Open tee times — above the member/golfer sections (spec §4d).
+              "Post here" pre-fills the club's first listed course. */}
+          <ClubTeeTimes userId={userId} club={club} country={country} postCourseId={locationGroups[0].courses[0].id} />
 
           <GolfersListAccordion title="Club members" golfers={social.clubMembers} accentColor={colors.accent.gold} accentText={colors.passport.coverInk} linkFrom="club" />
           <GolfersListAccordion title="Golfers who've played" golfers={social.others} linkFrom="club" />
