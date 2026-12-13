@@ -21,7 +21,30 @@ import { useAuth } from '@/lib/auth-context';
 import { searchClubs, type ClubResult } from '@/lib/courses';
 import { COUNTRY_OPTIONS } from '@/lib/countries';
 import { bodyFont } from '@/lib/fonts';
-import { deleteAccount, fetchProfile, updateProfile, updateProfileField, type Profile } from '@/lib/profile';
+import {
+  DEFAULT_PROFILE_DETAILS,
+  deleteAccount,
+  fetchProfile,
+  fetchProfileDetails,
+  saveProfileDetails,
+  updateProfile,
+  updateProfileField,
+  type Profile,
+  type ProfileDetails,
+} from '@/lib/profile';
+import { TEE_TIMES_PUBLIC_ENABLED } from '@/lib/tee-times';
+
+const GENDER_OPTIONS: { value: NonNullable<ProfileDetails['gender']>; label: string }[] = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+  { value: 'undisclosed', label: 'Prefer not to say' },
+];
+
+// Birth year: current year − 10 … current year − 100 (same range as web).
+const CURRENT_YEAR = new Date().getFullYear();
+const BIRTH_YEAR_OPTIONS: number[] = [];
+for (let y = CURRENT_YEAR - 10; y >= CURRENT_YEAR - 100; y--) BIRTH_YEAR_OPTIONS.push(y);
 
 type PrivacyField =
   | 'is_public'
@@ -108,6 +131,33 @@ export default function EditProfileScreen() {
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // About you (profile_details) — saved on each change, like web.
+  const [details, setDetails] = useState<ProfileDetails>(DEFAULT_PROFILE_DETAILS);
+  const [birthYearOpen, setBirthYearOpen] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchProfileDetails(userId)
+      .then(setDetails)
+      .catch(() => {
+        // Non-fatal: the section still renders with defaults; saving upserts.
+      });
+  }, [userId]);
+
+  async function changeDetail(patch: Partial<ProfileDetails>) {
+    if (!userId) return;
+    const previous = details;
+    setDetails({ ...details, ...patch });
+    setDetailsError('');
+    try {
+      await saveProfileDetails(userId, patch);
+    } catch (err) {
+      setDetails(previous);
+      setDetailsError(err instanceof Error ? err.message : 'Could not save.');
+    }
+  }
 
   useEffect(() => {
     if (!userId) return;
@@ -340,6 +390,118 @@ export default function EditProfileScreen() {
                 )}
               </Pressable>
             </View>
+          </Card>
+
+          <SectionHeader style={{ marginTop: 24 }}>About you</SectionHeader>
+          <Card>
+            <Text style={{
+              fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 18, color: colors.ink.tertiary,
+              padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border.paperFaint,
+            }}>
+              {TEE_TIMES_PUBLIC_ENABLED
+                ? 'Optional. You need a birth year showing 18+ to see and post tee times for everyone.'
+                : 'Optional.'}
+            </Text>
+
+            <Field label="Birth year">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Birth year, ${details.birth_year ?? 'not set'}`}
+                onPress={() => setBirthYearOpen((o) => !o)}
+                style={[inputStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+              >
+                <Text style={{ fontFamily: bodyFont.regular, fontSize: 15, color: details.birth_year ? colors.ink.primary : colors.ink.tertiary }}>
+                  {details.birth_year ?? 'Not set'}
+                </Text>
+                <Text style={{ color: colors.ink.tertiary, fontSize: 12 }}>{birthYearOpen ? '▲' : '▼'}</Text>
+              </Pressable>
+              {birthYearOpen && (
+                <ScrollView style={dropdownStyle} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {[null, ...BIRTH_YEAR_OPTIONS].map((y) => {
+                    const active = details.birth_year === y;
+                    return (
+                      <Pressable
+                        key={y ?? 'none'}
+                        onPress={() => { setBirthYearOpen(false); changeDetail({ birth_year: y }); }}
+                        style={[dropdownRowStyle, active && { backgroundColor: colors.paper.creamWarm }]}
+                      >
+                        <Text style={{ fontFamily: active ? bodyFont.semibold : bodyFont.regular, fontSize: 14, color: colors.ink.primary }}>
+                          {y ?? 'Not set'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </Field>
+
+            <Field label="Gender">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[{ value: null, label: 'Not set' }, ...GENDER_OPTIONS].map((g) => {
+                  const active = details.gender === g.value;
+                  return (
+                    <Pressable
+                      key={g.value ?? 'none'}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => changeDetail({ gender: g.value })}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: active ? colors.passport.cover : colors.border.paper,
+                        backgroundColor: active ? colors.passport.cover : colors.paper.creamWarm,
+                      }}
+                    >
+                      <Text style={{ fontFamily: bodyFont.semibold, fontSize: 13, color: active ? colors.ink.inverse : colors.ink.primary }}>
+                        {g.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Field>
+
+            {[
+              {
+                key: 'show_age_gender' as const,
+                label: 'Show age & gender on my profile and tee times',
+                checked: details.show_age_gender,
+              },
+              {
+                key: 'tee_time_push' as const,
+                label: 'Push me when friends post a tee time',
+                checked: details.tee_time_push,
+              },
+            ].map((row, i, arr) => (
+              <View
+                key={row.key}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: 14,
+                  borderBottomWidth: i < arr.length - 1 ? 1 : 0,
+                  borderBottomColor: colors.border.paperFaint,
+                }}
+              >
+                <Text style={{ flex: 1, fontFamily: bodyFont.semibold, fontSize: 15, color: colors.ink.primary }}>
+                  {row.label}
+                </Text>
+                <Toggle checked={row.checked} onChange={(v) => changeDetail({ [row.key]: v })} />
+              </View>
+            ))}
+
+            {detailsError.length > 0 && (
+              <Text style={{
+                fontFamily: bodyFont.regular, fontSize: 13, color: colors.state.danger,
+                padding: 14, borderTopWidth: 1, borderTopColor: colors.border.paperFaint,
+              }}>
+                {detailsError}
+              </Text>
+            )}
           </Card>
 
           <SectionHeader style={{ marginTop: 24 }}>Privacy &amp; social</SectionHeader>

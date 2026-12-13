@@ -104,6 +104,44 @@ export async function updateProfileField(
   if (error) throw error;
 }
 
+// ── About you (public.profile_details) ───────────────────────────────────
+// Private, one row per user, created on first save (docs/OPEN_TEE_TIMES_SPEC.md
+// §2). Same fields and behaviour as web's ProfileEditClient "About you".
+
+export type ProfileDetails = {
+  birth_year: number | null;
+  gender: 'male' | 'female' | 'other' | 'undisclosed' | null;
+  show_age_gender: boolean;
+  tee_time_push: boolean;
+};
+
+/** Defaults match the DB column defaults for a user with no row yet. */
+export const DEFAULT_PROFILE_DETAILS: ProfileDetails = {
+  birth_year: null,
+  gender: null,
+  show_age_gender: false,
+  tee_time_push: true,
+};
+
+export async function fetchProfileDetails(userId: string): Promise<ProfileDetails> {
+  const { data, error } = await supabase
+    .from('profile_details')
+    .select('birth_year, gender, show_age_gender, tee_time_push')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ?? DEFAULT_PROFILE_DETAILS;
+}
+
+/** Upsert only the changed columns; the rest keep their value or DB default. */
+export async function saveProfileDetails(userId: string, patch: Partial<ProfileDetails>): Promise<void> {
+  const { error } = await supabase
+    .from('profile_details')
+    .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' });
+  if (error) throw error;
+}
+
 /**
  * Same query shape as apps/web/src/lib/counts.ts's fetchRoundsForCourseCounts
  * — `parent_round_id IS NULL` is required to avoid double-counting
