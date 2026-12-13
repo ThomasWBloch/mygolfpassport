@@ -1,29 +1,37 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono, Cormorant_Garamond, Inter } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import BottomNavShell from '@/components/BottomNavShell'
 
-const geistSans = Geist({
+// Fonts are self-hosted (latin subset, variable woff2 from Google Fonts, OFL —
+// licences next to the files) so the build never depends on reaching Google.
+// Fetching them at build time broke Vercel deploys once its build cache was gone.
+
+const geistSans = localFont({
+  src: './fonts/geist-latin.woff2',
   variable: '--font-geist-sans',
-  subsets: ['latin'],
+  weight: '100 900',
 })
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: './fonts/geist-mono-latin.woff2',
   variable: '--font-geist-mono',
-  subsets: ['latin'],
+  weight: '100 900',
 })
 
-const inter = Inter({
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
   variable: '--font-mgp-body-sans',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: '400 700',
 })
 
-const cormorant = Cormorant_Garamond({
+const cormorant = localFont({
+  src: [
+    { path: './fonts/cormorant-garamond-latin.woff2', weight: '400 700', style: 'normal' },
+    { path: './fonts/cormorant-garamond-latin-italic.woff2', weight: '400 700', style: 'italic' },
+  ],
   variable: '--font-mgp-display-serif',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+  adjustFontFallback: 'Times New Roman',
 })
 
 export const metadata: Metadata = {
