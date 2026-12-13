@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import Link from 'next/link'
 import BackButton from '@/components/BackButton'
+import UserSafetyMenu from '@/components/UserSafetyMenu'
 
 interface Message {
   id: string
@@ -19,6 +20,10 @@ interface Props {
   otherName: string
   otherAvatarUrl: string | null
   initialMessages: Message[]
+  /** Either side has blocked the other — no composer (spec §3e). */
+  initialBlocked: boolean
+  /** The viewer did the blocking (unblock lives on their profile). */
+  blockedByMe: boolean
 }
 
 // Adventure stamp palette — kept in lockstep with /messages list
@@ -133,7 +138,8 @@ function PostcardIllustration() {
   )
 }
 
-export default function ChatThread({ conversationId, currentUserId, otherId, otherName, otherAvatarUrl, initialMessages }: Props) {
+export default function ChatThread({ conversationId, currentUserId, otherId, otherName, otherAvatarUrl, initialMessages, initialBlocked, blockedByMe }: Props) {
+  const [blocked, setBlocked] = useState(initialBlocked)
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -277,19 +283,27 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
         <BackButton fallback="/social?tab=messages" />
       </div>
 
-      {/* Row B — persona strip. Whole row is a Link to the other user's
-          profile so tapping the avatar/name jumps to /profile/[otherId]. */}
+      {/* Row B — persona strip. Avatar + name link to the other user's
+          profile; the ⋯ menu on the right holds Report / Block (spec §3e). */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        paddingRight: 8,
+        background: 'var(--color-mgp-paper)',
+        borderBottom: '1px solid var(--color-mgp-border-faint)',
+        flexShrink: 0,
+      }}>
       <Link
         href={`/profile/${otherId}`}
         style={{
+          flex: 1,
+          minWidth: 0,
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          padding: '14px 16px',
-          background: 'var(--color-mgp-paper)',
-          borderBottom: '1px solid var(--color-mgp-border-faint)',
+          padding: '14px 8px 14px 16px',
           textDecoration: 'none',
-          flexShrink: 0,
         }}
       >
         {otherAvatarUrl ? (
@@ -323,6 +337,16 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
           fontSize: 15, color: 'var(--color-mgp-ink-3)', flexShrink: 0,
         }}>›</span>
       </Link>
+      <UserSafetyMenu
+        viewerId={currentUserId}
+        targetId={otherId}
+        name={otherName}
+        blockedByMe={blockedByMe}
+        reportLabel="Report"
+        blockLabel="Block"
+        onBlockedChange={b => { if (b) setBlocked(true) }}
+      />
+      </div>
 
       {/* Messages — scrapbook-page surface. overflowX hidden so the rotated
           postcard bubbles below don't poke out and force horizontal scroll. */}
@@ -445,7 +469,19 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
         <div ref={bottomRef} />
       </div>
 
-      {/* Input bar */}
+      {/* Input bar — replaced by a notice when either side has blocked */}
+      {blocked ? (
+        <div style={{
+          padding: '16px 14px', paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
+          background: 'var(--color-mgp-paper)',
+          borderTop: '1px solid var(--color-mgp-border-faint)',
+          textAlign: 'center',
+          fontSize: 14, color: 'var(--color-mgp-ink-3)',
+          flexShrink: 0,
+        }}>
+          You can&apos;t message this person.
+        </div>
+      ) : (
       <div style={{
         padding: '10px 14px', paddingBottom: 'max(10px, env(safe-area-inset-bottom))',
         background: 'var(--color-mgp-paper)',
@@ -491,6 +527,7 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
           ↑
         </button>
       </div>
+      )}
     </div>
   )
 }

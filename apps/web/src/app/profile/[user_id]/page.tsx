@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ProfileButton from '@/components/ProfileButton'
 import SendMessageButton from '@/components/SendMessageButton'
+import UserSafetyMenu from '@/components/UserSafetyMenu'
 import ProfileFriendButton from '@/components/ProfileFriendButton'
 import BackButton from '@/components/BackButton'
 import { computeInitials } from '@/lib/initials'
@@ -80,6 +81,23 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   ])
 
   if (!profileResult.data) notFound()
+
+  // Block state between viewer and profile owner (spec §3e). Own block rows
+  // are readable under RLS; blocked_with() covers both directions.
+  const isOther = !!user && user.id !== targetId
+  const [ownBlockResult, blockedEitherResult] = isOther
+    ? await Promise.all([
+        supabase
+          .from('user_blocks')
+          .select('blocked_id')
+          .eq('blocker_id', user!.id)
+          .eq('blocked_id', targetId)
+          .maybeSingle(),
+        supabase.rpc('blocked_with', { p_other: targetId }),
+      ])
+    : [{ data: null }, { data: false }]
+  const blockedByMe = !!ownBlockResult.data
+  const blockedEither = blockedByMe || blockedEitherResult.data === true
 
   const profile = profileResult.data
   const rounds = roundsResult.data ?? []
@@ -244,9 +262,27 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           }
         />
 
-        {/* Send message */}
-        {user && user.id !== targetId && (
-          <SendMessageButton targetUserId={targetId} />
+        {/* Send message + Report / Block (spec §3e). No message button
+            while either side has blocked the other — the DB would refuse. */}
+        {isOther && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            {blockedEither ? (
+              <span style={{ fontSize: 14, color: 'var(--color-mgp-ink-3)' }}>
+                You can&apos;t message this person.
+              </span>
+            ) : (
+              <SendMessageButton targetUserId={targetId} />
+            )}
+            <UserSafetyMenu
+              viewerId={user!.id}
+              targetId={targetId}
+              name={fullName}
+              blockedByMe={blockedByMe}
+              reportLabel="Report user"
+              blockLabel="Block user"
+              allowUnblock
+            />
+          </div>
         )}
 
         {/* Courses / Countries / Badges accordions */}

@@ -50,6 +50,19 @@ export default async function ConversationPage({ params }: { params: Promise<{ c
       .limit(200),
   ])
 
+  // Block state (spec §3e): either direction disables the composer.
+  const [ownBlockResult, blockedEitherResult] = await Promise.all([
+    supabase
+      .from('user_blocks')
+      .select('blocked_id')
+      .eq('blocker_id', user.id)
+      .eq('blocked_id', otherId)
+      .maybeSingle(),
+    supabase.rpc('blocked_with', { p_other: otherId }),
+  ])
+  const blockedByMe = !!ownBlockResult.data
+  const blocked = blockedByMe || blockedEitherResult.data === true
+
   const otherName = (profileResult.data?.full_name as string) ?? 'Golfer'
   const otherAvatarUrl = (profileResult.data?.avatar_url as string) ?? null
 
@@ -80,6 +93,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ c
       otherName={otherName}
       otherAvatarUrl={otherAvatarUrl}
       initialMessages={initialMessages}
+      initialBlocked={blocked}
+      blockedByMe={blockedByMe}
     />
   )
 }
