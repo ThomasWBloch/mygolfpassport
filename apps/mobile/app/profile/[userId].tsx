@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors } from '@mygolfpassport/shared';
@@ -9,10 +9,12 @@ import ProfileAccordions from '@/components/ProfileAccordions';
 import ProfileFriendButton from '@/components/ProfileFriendButton';
 import ProfileRatingsReviews from '@/components/ProfileRatingsReviews';
 import SendMessageButton from '@/components/SendMessageButton';
+import UserSafetyMenu from '@/components/UserSafetyMenu';
 import { useAuth } from '@/lib/auth-context';
 import { resolveBackLabel } from '@/lib/back-labels';
 import { bodyFont } from '@/lib/fonts';
 import { computeInitials } from '@/lib/initials';
+import { fetchBlockState } from '@/lib/tee-times';
 import {
   fetchFriendshipStatus,
   fetchPublicProfileMeta,
@@ -96,6 +98,18 @@ export default function PublicProfileScreen() {
     return () => { cancelled = true; };
   }, [targetId, viewerId]);
 
+  // Who has blocked whom — drives the ⋯ menu (Block vs Unblock) and
+  // whether "Send message" shows. Re-read after a block/unblock: unblocking
+  // doesn't undo a block the other person made.
+  const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedEither: boolean } | null>(null);
+  const refreshBlockState = useCallback(() => {
+    if (!viewerId || !targetId || viewerId === targetId) return;
+    fetchBlockState(viewerId, targetId)
+      .then(setBlockState)
+      .catch(() => {});
+  }, [viewerId, targetId]);
+  useEffect(refreshBlockState, [refreshBlockState]);
+
   if (!viewerId || !targetId) return null;
 
   const loaded = meta && stats && entries && badges && ratingsReviews && friendship;
@@ -140,12 +154,32 @@ export default function PublicProfileScreen() {
             }
           />
 
+          {/* Send message + Report / Block (spec §4f). No message button
+              while either side has blocked the other — the DB would refuse. */}
           {!isSelf && (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <SendMessageButton currentUserId={viewerId} targetUserId={targetId} />
+                {blockState?.blockedEither ? (
+                  <Text style={{ fontFamily: bodyFont.regular, fontSize: 14, color: colors.ink.tertiary }}>
+                    You can&apos;t message this person.
+                  </Text>
+                ) : (
+                  <SendMessageButton currentUserId={viewerId} targetUserId={targetId} />
+                )}
               </View>
               <ProfileFriendButton targetUserId={targetId} initialStatus={friendship} />
+              {blockState && (
+                <UserSafetyMenu
+                  viewerId={viewerId}
+                  targetId={targetId}
+                  name={meta.fullName}
+                  blockedByMe={blockState.blockedByMe}
+                  reportLabel="Report user"
+                  blockLabel="Block user"
+                  allowUnblock
+                  onBlockedChange={refreshBlockState}
+                />
+              )}
             </View>
           )}
 

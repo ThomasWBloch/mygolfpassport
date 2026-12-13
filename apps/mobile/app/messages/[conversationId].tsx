@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@mygolfpassport/shared';
 
 import Avatar from '@/components/Avatar';
+import UserSafetyMenu from '@/components/UserSafetyMenu';
 import { useAuth } from '@/lib/auth-context';
 import { bodyFont, displayFont } from '@/lib/fonts';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +25,7 @@ import {
   sendMessage,
   type Message,
 } from '@/lib/messages';
+import { fetchBlockState } from '@/lib/tee-times';
 
 export default function ConversationScreen() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
@@ -32,6 +34,8 @@ export default function ConversationScreen() {
   const userId = session?.user.id;
   const insets = useSafeAreaInsets();
 
+  const [otherId, setOtherId] = useState<string | null>(null);
+  const [blockState, setBlockState] = useState<{ blockedByMe: boolean; blockedEither: boolean } | null>(null);
   const [otherName, setOtherName] = useState<string | null>(null);
   const [otherAvatarUrl, setOtherAvatarUrl] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -51,6 +55,14 @@ export default function ConversationScreen() {
         setOtherName(info?.otherName ?? 'Golfer');
         setOtherAvatarUrl(info?.otherAvatarUrl ?? null);
         setMessages(msgs);
+        if (info?.otherUserId) {
+          setOtherId(info.otherUserId);
+          // Blocked either way → no composer (spec §4f); the DB refuses
+          // new messages across a block regardless.
+          fetchBlockState(userId, info.otherUserId)
+            .then(setBlockState)
+            .catch(() => {});
+        }
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load conversation.'))
       .finally(() => setLoading(false));
@@ -120,9 +132,21 @@ export default function ConversationScreen() {
           <Ionicons name="chevron-back" size={22} color={colors.paper.cream} />
         </Pressable>
         {otherName && <Avatar name={otherName} avatarUrl={otherAvatarUrl} size={32} />}
-        <Text style={{ color: colors.paper.cream, fontFamily: displayFont.medium, fontSize: 19 }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: colors.paper.cream, fontFamily: displayFont.medium, fontSize: 19 }}>
           {otherName ?? '…'}
         </Text>
+        {otherId && otherName && blockState && (
+          <UserSafetyMenu
+            viewerId={userId}
+            targetId={otherId}
+            name={otherName}
+            blockedByMe={blockState.blockedByMe}
+            reportLabel="Report"
+            blockLabel="Block"
+            tone="dark"
+            onBlockedChange={(b) => { if (b) setBlockState({ blockedByMe: true, blockedEither: true }); }}
+          />
+        )}
       </View>
 
       {loading && (
@@ -184,6 +208,21 @@ export default function ConversationScreen() {
         />
       )}
 
+      {blockState?.blockedEither ? (
+        <View
+          style={{
+            padding: 16,
+            paddingBottom: 16 + insets.bottom,
+            borderTopWidth: 1,
+            borderTopColor: colors.border.paperFaint,
+            backgroundColor: colors.paper.white,
+          }}
+        >
+          <Text style={{ fontFamily: bodyFont.regular, fontSize: 14, color: colors.ink.tertiary, textAlign: 'center' }}>
+            You can&apos;t message this person.
+          </Text>
+        </View>
+      ) : (
       <View
         style={{
           flexDirection: 'row',
@@ -242,6 +281,7 @@ export default function ConversationScreen() {
           </Text>
         </Pressable>
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
