@@ -1,11 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import ReportDialog from '@/components/ReportDialog'
 import BlockConfirmDialog from '@/components/BlockConfirmDialog'
+import TeeTimesMapView from '@/components/TeeTimesMapView'
+import type { TeeTimeMapPin } from '@/components/TeeTimesMap'
 import { isGenericCourseName } from '@/lib/course-display'
 import {
   type TeeTimeRow,
@@ -15,7 +17,9 @@ import {
 
 /**
  * TeeTimesClient — list of open tee times on /social?tab=teetimes
- * (docs/OPEN_TEE_TIMES_SPEC.md §3b; map panel deferred to step 10).
+ * (docs/OPEN_TEE_TIMES_SPEC.md §3b). The map panel (step 10) sits above
+ * the others' cards — the page is 768px wide, too narrow for a side panel —
+ * with pins numbered like the cards.
  *
  * Location, following the NearbyCoursesPanel pattern:
  *   • granted → read the browser location automatically
@@ -247,7 +251,52 @@ export default function TeeTimesClient({
 
   // ── Render ─────────────────────────────────────────────────────────────────
   const own = items.filter(t => t.is_own)
-  const others = items.filter(t => !t.is_own)
+  const others = useMemo(() => items.filter(t => !t.is_own), [items])
+
+  // ── Map (step 10) ──────────────────────────────────────────────────────────
+  // open_tee_times() doesn't return coordinates, so read them from the
+  // public courses table for the courses on the list.
+  const [courseCoords, setCourseCoords] = useState<Map<string, { lat: number; lng: number }>>(new Map())
+  const otherCourseKey = [...new Set(others.map(t => t.course_id))].sort().join(',')
+  useEffect(() => {
+    const ids = otherCourseKey ? otherCourseKey.split(',') : []
+    // Nothing to look up. Old entries can stay: pins are built only from
+    // the courses currently on the list.
+    if (ids.length === 0) return
+    let cancelled = false
+    supabase
+      .from('courses')
+      .select('id, latitude, longitude')
+      .in('id', ids)
+      .then(({ data }) => {
+        if (cancelled) return
+        const m = new Map<string, { lat: number; lng: number }>()
+        for (const c of data ?? []) {
+          if (c.latitude != null && c.longitude != null) m.set(c.id as string, { lat: c.latitude as number, lng: c.longitude as number })
+        }
+        setCourseCoords(m)
+      })
+    return () => { cancelled = true }
+  }, [supabase, otherCourseKey])
+
+  // One pin per course, numbered like the cards below it.
+  const mapPins: TeeTimeMapPin[] = useMemo(() => {
+    const byCourse = new Map<string, TeeTimeMapPin>()
+    others.forEach((t, i) => {
+      const c = courseCoords.get(t.course_id)
+      if (!c) return
+      const post = {
+        id: t.id,
+        number: i + 1,
+        when: `${formatTeeDate(t.tee_date)} · ${formatTeeTime(t.tee_time)}`,
+        host: t.host_name?.trim() || 'Golfer',
+      }
+      const pin = byCourse.get(t.course_id)
+      if (pin) pin.posts.push(post)
+      else byCourse.set(t.course_id, { courseId: t.course_id, title: t.club ?? t.course_name, latitude: c.lat, longitude: c.lng, posts: [post] })
+    })
+    return [...byCourse.values()]
+  }, [others, courseCoords])
   const showAdultNotice = TEE_TIMES_PUBLIC_ENABLED && scope === 'all' && !isAdult && !hasBirthYear
 
   const locationLine = (() => {
@@ -434,6 +483,8 @@ export default function TeeTimesClient({
         )
       })}
 
+      {!loadError && mapPins.length > 0 && <TeeTimesMapView pins={mapPins} />}
+
       {!loading && !loadError && others.length > 0 && (
         <span style={eyebrow}>
           {others.length} open tee {others.length === 1 ? 'time' : 'times'} · {effectiveSort === 'near' ? 'nearest first' : 'soonest first'}
@@ -456,7 +507,7 @@ export default function TeeTimesClient({
       {/* Others' posts */}
       {others.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
-          {others.map(t => {
+          {others.map((t, i) => {
             const stamp = teeDateStamp(t.tee_date)
             const name = t.host_name?.trim() || 'Golfer'
             const first = firstName(t.host_name)
@@ -464,7 +515,7 @@ export default function TeeTimesClient({
             const demo = demographicsLabel(t.host_age_bracket, t.host_gender)
             const initials = name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase()
             return (
-              <article key={t.id} style={{
+              <article key={t.id} id={`tee-time-${t.id}`} style={{
                 position: 'relative',
                 background: 'var(--color-mgp-paper)',
                 border: '1px solid var(--color-mgp-border)',
@@ -472,7 +523,21 @@ export default function TeeTimesClient({
                 boxShadow: '0 2px 6px rgba(31,58,46,0.08)',
                 padding: 16,
                 display: 'flex', flexDirection: 'column', gap: 10,
+                scrollMarginTop: 80,
               }}>
+                {/* Number matching the map pin */}
+                {courseCoords.has(t.course_id) && (
+                  <span aria-label={`Map pin ${i + 1}`} style={{
+                    position: 'absolute', top: -8, left: -8,
+                    minWidth: 22, height: 22, borderRadius: 11, padding: '0 6px', boxSizing: 'border-box',
+                    background: 'var(--color-mgp-cover)', color: 'var(--color-mgp-ink-inv)',
+                    border: '2px solid var(--color-mgp-gold)',
+                    fontSize: 11, fontWeight: 700,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {i + 1}
+                  </span>
+                )}
                 <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                   {/* Passport-style date stamp */}
                   <div aria-hidden style={{
