@@ -136,6 +136,16 @@ export default function EditProfileScreen() {
   const [details, setDetails] = useState<ProfileDetails>(DEFAULT_PROFILE_DETAILS);
   const [birthYearOpen, setBirthYearOpen] = useState(false);
   const [detailsError, setDetailsError] = useState('');
+  // Brief "Saved ✓" after each auto-save, so it's clear these fields don't
+  // need the "Save changes" button above.
+  // savedTick restarts the 2 s timer when several changes land in a row.
+  const [detailsSaved, setDetailsSaved] = useState(false);
+  const [savedTick, setSavedTick] = useState(0);
+  useEffect(() => {
+    if (!detailsSaved) return;
+    const t = setTimeout(() => setDetailsSaved(false), 2000);
+    return () => clearTimeout(t);
+  }, [detailsSaved, savedTick]);
 
   useEffect(() => {
     if (!userId) return;
@@ -151,8 +161,11 @@ export default function EditProfileScreen() {
     const previous = details;
     setDetails({ ...details, ...patch });
     setDetailsError('');
+    setDetailsSaved(false);
     try {
       await saveProfileDetails(userId, patch);
+      setDetailsSaved(true);
+      setSavedTick((n) => n + 1);
     } catch (err) {
       setDetails(previous);
       setDetailsError(err instanceof Error ? err.message : 'Could not save.');
@@ -394,14 +407,24 @@ export default function EditProfileScreen() {
 
           <SectionHeader style={{ marginTop: 24 }}>About you</SectionHeader>
           <Card>
-            <Text style={{
-              fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 18, color: colors.ink.tertiary,
+            <View style={{
+              flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12,
               padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border.paperFaint,
             }}>
-              {TEE_TIMES_PUBLIC_ENABLED
-                ? 'Optional. You need a birth year showing 18+ to see and post tee times for everyone.'
-                : 'Optional.'}
-            </Text>
+              <Text style={{ flex: 1, fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 18, color: colors.ink.tertiary }}>
+                {TEE_TIMES_PUBLIC_ENABLED
+                  ? 'Optional. Changes save automatically. You need a birth year showing 18+ to see and post tee times for everyone.'
+                  : 'Optional. Changes save automatically.'}
+              </Text>
+              {detailsSaved && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{ fontFamily: bodyFont.semibold, fontSize: 13, lineHeight: 18, color: colors.state.success }}
+                >
+                  Saved ✓
+                </Text>
+              )}
+            </View>
 
             <Field label="Birth year">
               <Pressable

@@ -176,6 +176,16 @@ export default function ProfileEditClient(props: Props) {
   const [showAgeGender, setShowAgeGender] = useState(props.showAgeGender)
   const [teeTimePush, setTeeTimePush]     = useState(props.teeTimePush)
   const [detailsError, setDetailsError]   = useState('')
+  // Brief "Saved ✓" after each auto-save, so it's clear these fields don't
+  // need the "Save changes" button above.
+  // savedTick restarts the 2 s timer when several changes land in a row.
+  const [detailsSaved, setDetailsSaved]   = useState(false)
+  const [savedTick, setSavedTick]         = useState(0)
+  useEffect(() => {
+    if (!detailsSaved) return
+    const t = setTimeout(() => setDetailsSaved(false), 2000)
+    return () => clearTimeout(t)
+  }, [detailsSaved, savedTick])
   const currentYear = new Date().getFullYear()
   const birthYearOptions: number[] = []
   for (let y = currentYear - 10; y >= currentYear - 100; y--) birthYearOptions.push(y)
@@ -277,10 +287,16 @@ export default function ProfileEditClient(props: Props) {
     tee_time_push?: boolean
   }) {
     setDetailsError('')
+    setDetailsSaved(false)
     const { error } = await supabase
       .from('profile_details')
       .upsert({ user_id: props.userId, ...patch }, { onConflict: 'user_id' })
-    if (error) setDetailsError(error.message)
+    if (error) {
+      setDetailsError(error.message)
+      return
+    }
+    setDetailsSaved(true)
+    setSavedTick(n => n + 1)
   }
 
   // ── Sign out ────────────────────────────────────────────────────────────────
@@ -461,10 +477,22 @@ export default function ProfileEditClient(props: Props) {
             padding: '12px 16px',
             borderBottom: '1px solid var(--color-mgp-border-faint)',
             fontSize: 13, color: 'var(--color-mgp-ink-3)', lineHeight: 1.4,
+            display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12,
           }}>
-            {TEE_TIMES_PUBLIC_ENABLED
-              ? 'Optional. You need a birth year showing 18+ to see and post tee times for everyone.'
-              : 'Optional.'}
+            <span>
+              {TEE_TIMES_PUBLIC_ENABLED
+                ? 'Optional. Changes save automatically. You need a birth year showing 18+ to see and post tee times for everyone.'
+                : 'Optional. Changes save automatically.'}
+            </span>
+            <span
+              aria-live="polite"
+              style={{
+                flexShrink: 0, fontWeight: 600, color: 'var(--color-mgp-success)',
+                opacity: detailsSaved ? 1 : 0, transition: 'opacity 0.2s',
+              }}
+            >
+              {detailsSaved ? 'Saved ✓' : ''}
+            </span>
           </div>
 
           {/* Birth year */}
