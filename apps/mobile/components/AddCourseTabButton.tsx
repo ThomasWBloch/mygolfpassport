@@ -6,7 +6,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { colors } from '@mygolfpassport/shared';
 import PlusIcon from '@/components/icons/PlusIcon';
 import { secondaryButton, secondaryButtonText, sheetStyle } from '@/components/ReportSheet';
-import { bodyFont } from '@/lib/fonts';
+import { bodyFont, displayFont } from '@/lib/fonts';
 
 /**
  * The centre "Add" slot of the bottom tab bar: a gold gradient circle that
@@ -110,23 +110,24 @@ export default function AddCourseTabButton() {
             style={{ flex: 1, backgroundColor: 'rgba(15, 37, 25, 0.45)' }}
             onPress={() => setOpen(false)}
           />
-          <View style={sheetStyle}>
-            <View style={{ borderWidth: 1, borderColor: colors.border.paper, borderRadius: 12, overflow: 'hidden' }}>
+          {/* Plain style objects only: NativeWind's Pressable wrapper drops a
+              style *function* ({ pressed }) => …, which left the rows unstyled. */}
+          <View style={[sheetStyle, { backgroundColor: colors.paper.cream }]}>
+            <Text style={sheetLabel}>Add</Text>
+            <View style={card}>
               {ACTIONS.map((a, i) => (
                 <Pressable
                   key={a.label}
                   accessibilityRole="button"
                   onPress={() => choose(a)}
-                  style={({ pressed }) => [
-                    menuItem,
-                    i > 0 && divider,
-                    pressed && { backgroundColor: colors.paper.creamWarm },
-                  ]}
+                  android_ripple={{ color: colors.paper.creamCool }}
+                  style={i > 0 ? [menuItem, divider] : menuItem}
                 >
-                  <Ionicons name={a.icon} size={22} color={colors.passport.cover} />
-                  <Text style={{ fontFamily: bodyFont.semibold, fontSize: 16, color: colors.ink.primary }}>
-                    {a.label}
-                  </Text>
+                  <View style={iconCircle}>
+                    <Ionicons name={a.icon} size={20} color={colors.passport.cover} />
+                  </View>
+                  <Text style={rowLabel}>{a.label}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.ink.tertiary} />
                 </Pressable>
               ))}
             </View>
@@ -140,12 +141,48 @@ export default function AddCourseTabButton() {
   );
 }
 
+const sheetLabel = {
+  fontFamily: bodyFont.semibold,
+  fontSize: 12,
+  letterSpacing: 2.5,
+  textTransform: 'uppercase',
+  color: colors.ink.tertiary,
+  textAlign: 'center',
+} as const;
+
+const card = {
+  backgroundColor: colors.paper.white,
+  borderWidth: 1,
+  borderColor: colors.border.paper,
+  borderRadius: 14,
+  overflow: 'hidden',
+} as const;
+
 const menuItem = {
-  minHeight: 56,
+  minHeight: 64,
   paddingHorizontal: 16,
+  paddingVertical: 12,
   flexDirection: 'row',
   alignItems: 'center',
   gap: 14,
+} as const;
+
+const iconCircle = {
+  width: 40,
+  height: 40,
+  borderRadius: 20,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: colors.paper.creamWarm,
+  borderWidth: 1,
+  borderColor: colors.accent.gold,
+} as const;
+
+const rowLabel = {
+  flex: 1,
+  fontFamily: displayFont.medium,
+  fontSize: 20,
+  color: colors.ink.primary,
 } as const;
 
 const divider = {

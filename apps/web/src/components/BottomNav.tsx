@@ -199,43 +199,70 @@ function AddMenu({
           transform: 'translateX(-50%)',
           width: 'calc(100% - 24px)',
           maxWidth: 406,
-          background: 'var(--color-mgp-paper)',
+          background: 'var(--color-mgp-cream)',
           border: '1px solid var(--color-mgp-border)',
-          borderRadius: 14,
+          borderRadius: 18,
           boxShadow: '0 8px 28px rgba(15, 37, 25, 0.3)',
-          overflow: 'hidden',
+          padding: '14px 14px 14px',
           zIndex: 51,
         }}
       >
-        {actions.map((a, i) => (
-          <button
-            key={a.label}
-            type="button"
-            role="menuitem"
-            autoFocus={i === 0}
-            onClick={() => onChoose(a)}
-            style={{
-              width: '100%',
-              minHeight: 56,
-              padding: '0 18px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              background: 'none',
-              border: 'none',
-              borderTop: i > 0 ? '1px solid var(--color-mgp-border-faint)' : 'none',
-              cursor: 'pointer',
-              textAlign: 'left',
-              fontFamily: 'inherit',
-              fontSize: 16,
-              fontWeight: 600,
-              color: 'var(--color-mgp-ink)',
-            }}
-          >
-            <a.Icon color="var(--color-mgp-cover)" />
-            {a.label}
-          </button>
-        ))}
+        <div aria-hidden style={{
+          fontFamily: 'var(--font-mgp-stamp)', fontSize: 11, fontWeight: 600,
+          letterSpacing: 2.5, textTransform: 'uppercase', textAlign: 'center',
+          color: 'var(--color-mgp-ink-3)', marginBottom: 10,
+        }}>
+          Add
+        </div>
+        <div style={{
+          background: 'var(--color-mgp-paper)',
+          border: '1px solid var(--color-mgp-border)',
+          borderRadius: 14,
+          overflow: 'hidden',
+        }}>
+          {actions.map((a, i) => (
+            <button
+              key={a.label}
+              type="button"
+              role="menuitem"
+              autoFocus={i === 0}
+              onClick={() => onChoose(a)}
+              style={{
+                width: '100%',
+                minHeight: 64,
+                padding: '12px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                background: 'none',
+                border: 'none',
+                borderTop: i > 0 ? '1px solid var(--color-mgp-border-faint)' : 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <span aria-hidden style={{
+                width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                background: 'var(--color-mgp-cream-warm)',
+                border: '1px solid var(--color-mgp-gold)',
+              }}>
+                <a.Icon color="var(--color-mgp-cover)" />
+              </span>
+              <span style={{
+                flex: 1,
+                fontFamily: 'var(--font-mgp-display)',
+                fontSize: 20, fontWeight: 500,
+                color: 'var(--color-mgp-ink)',
+              }}>
+                {a.label}
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden style={{ color: 'var(--color-mgp-ink-3)', flexShrink: 0 }}>
+                <path d="M9 5 L16 12 L9 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ))}
+        </div>
       </div>
     </>
   )
