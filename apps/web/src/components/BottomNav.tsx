@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Fragment, Suspense } from 'react'
+import { Fragment, Suspense, useEffect, useState } from 'react'
 
 /**
  * Bottom navigation — Courses / Add / Social / You. "Add" is a button slot
- * (a gold circle) that starts the log flow; it used to be a floating button
- * on top of the page content and now lives in the bar, matching the mobile app.
+ * (a gold circle) that opens a small menu: log a round, post a tee time, add
+ * a friend (same as the mobile app). It used to start the log flow directly;
+ * the menu makes tee times and friends findable from the one button
+ * everybody already uses.
  *
  * Phase 1 of the S53 structural refactor: the 5-tab bar collapsed to 3 tabs
  * plus the add action. Routes /social, /you, /bucket-list don't exist yet —
@@ -86,6 +88,14 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
   const pathname = usePathname() || '/'
   const searchParams = useSearchParams()
   const router = useRouter()
+  const [addOpen, setAddOpen] = useState(false)
+
+  useEffect(() => {
+    if (!addOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAddOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [addOpen])
 
   const isChatThread = pathname.startsWith('/messages/') && pathname !== '/messages'
   const isInviteLanding = pathname.startsWith('/i/')
@@ -98,14 +108,21 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
   // bar stays on across the whole /log flow.
   const hideTabBar = false
 
-  const onAddClick = () => {
-    // Re-enter /log with a fresh ?t= so LogForm's success-screen state
-    // resets when the user taps Add from inside /log.
-    if (pathname === '/log') {
-      router.push(`/log?t=${Date.now()}`)
-    } else {
-      router.push('/log')
-    }
+  const addActions: AddAction[] = [
+    {
+      label: 'Log a round',
+      Icon: FlagIcon,
+      // Re-enter /log with a fresh ?t= so LogForm's success-screen state
+      // resets when the user picks this from inside /log.
+      href: () => (pathname === '/log' ? `/log?t=${Date.now()}` : '/log'),
+    },
+    { label: 'Post a tee time', Icon: CalendarIcon, href: () => '/tee-times/new' },
+    { label: 'Add a friend', Icon: PersonPlusIcon, href: () => '/social?tab=friends' },
+  ]
+
+  const choose = (a: AddAction) => {
+    setAddOpen(false)
+    router.push(a.href())
   }
 
   return (
@@ -138,20 +155,100 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
                 active={isActive(pathname, t)}
                 showUnreadDot={t.label === 'Social' && unreadCount > 0}
               />
-              {i === 0 && <AddButton onClick={onAddClick} />}
+              {i === 0 && <AddButton open={addOpen} onClick={() => setAddOpen(o => !o)} />}
             </Fragment>
           ))}
         </nav>
       )}
+      {addOpen && <AddMenu actions={addActions} onChoose={choose} onClose={() => setAddOpen(false)} />}
     </>
   )
 }
 
-function AddButton({ onClick }: { onClick: () => void }) {
+type AddAction = {
+  label: string
+  Icon: (props: { color: string }) => React.ReactElement
+  href: () => string
+}
+
+/** Sheet that rises from the tab bar, inside the same 430px column. */
+function AddMenu({
+  actions,
+  onChoose,
+  onClose,
+}: {
+  actions: AddAction[]
+  onChoose: (a: AddAction) => void
+  onClose: () => void
+}) {
+  return (
+    <>
+      <div
+        aria-hidden
+        onClick={onClose}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(15, 37, 25, 0.45)', zIndex: 49 }}
+      />
+      <div
+        id="add-menu"
+        role="menu"
+        aria-label="Add"
+        style={{
+          position: 'fixed',
+          bottom: 'calc(72px + env(safe-area-inset-bottom, 0px) + 10px)',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'calc(100% - 24px)',
+          maxWidth: 406,
+          background: 'var(--color-mgp-paper)',
+          border: '1px solid var(--color-mgp-border)',
+          borderRadius: 14,
+          boxShadow: '0 8px 28px rgba(15, 37, 25, 0.3)',
+          overflow: 'hidden',
+          zIndex: 51,
+        }}
+      >
+        {actions.map((a, i) => (
+          <button
+            key={a.label}
+            type="button"
+            role="menuitem"
+            autoFocus={i === 0}
+            onClick={() => onChoose(a)}
+            style={{
+              width: '100%',
+              minHeight: 56,
+              padding: '0 18px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              background: 'none',
+              border: 'none',
+              borderTop: i > 0 ? '1px solid var(--color-mgp-border-faint)' : 'none',
+              cursor: 'pointer',
+              textAlign: 'left',
+              fontFamily: 'inherit',
+              fontSize: 16,
+              fontWeight: 600,
+              color: 'var(--color-mgp-ink)',
+            }}
+          >
+            <a.Icon color="var(--color-mgp-cover)" />
+            {a.label}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function AddButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
-      aria-label="Add a course"
+      aria-label="Add"
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls="add-menu"
       onClick={onClick}
       style={{
         flex: 1,
@@ -357,6 +454,34 @@ function SocialIcon({ color }: { color: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  )
+}
+
+function FlagIcon({ color }: { color: string }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden style={{ color, flexShrink: 0 }}>
+      <path d="M5 21 V4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M5 4 H17 L14.5 8 L17 12 H5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function CalendarIcon({ color }: { color: string }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden style={{ color, flexShrink: 0 }}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function PersonPlusIcon({ color }: { color: string }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden style={{ color, flexShrink: 0 }}>
+      <circle cx="9.5" cy="8" r="3.8" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M2.5 20 C2.5 15.5 5.5 13.5 9.5 13.5 C13.5 13.5 16.5 15.5 16.5 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M19 8 V14 M16 11 H22" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   )
 }
