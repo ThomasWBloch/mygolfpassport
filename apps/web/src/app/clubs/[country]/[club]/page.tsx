@@ -15,6 +15,8 @@ import RatingBadge from '@/components/RatingBadge'
 import { getComboComponentIds } from '@/lib/combo-components'
 import { parseStateFromUsAddress } from '@/lib/club-display'
 import { fetchRoundsForCourseCounts } from '@/lib/counts'
+import ClubTeeTimes from '@/components/ClubTeeTimes'
+import type { TeeTimeRow } from '@/lib/tee-times'
 
 export default async function ClubPage({ params }: { params: Promise<{ country: string; club: string }> }) {
   const { country: countrySlug, club: clubSlug } = await params
@@ -143,6 +145,7 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
     clubRoundsResult,
     friendshipsResult,
     profileResult,
+    teeTimesResult,
   ] = await Promise.all([
     supabase
       .from('rounds')
@@ -178,7 +181,18 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
       .select('full_name')
       .eq('id', user!.id)
       .single(),
+
+    // Open tee times at this club (docs/OPEN_TEE_TIMES_SPEC.md §3d). Runs as
+    // the viewer, so RLS decides which posts are visible.
+    supabase.rpc('open_tee_times', {
+      p_club: clubName,
+      p_country: representative.country as string,
+      p_sort: 'soon',
+      p_limit: 5,
+    }),
   ])
+
+  const clubTeeTimes = (teeTimesResult.data ?? []) as TeeTimeRow[]
 
   const initials = computeInitials(
     profileResult.data?.full_name ?? user?.user_metadata?.full_name,
@@ -469,6 +483,10 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
             })}
           </div>
         ))}
+
+        {/* Open tee times — above the member/golfer sections (spec §3d).
+            "Post here" pre-fills the club's first listed course. */}
+        <ClubTeeTimes rows={clubTeeTimes} postCourseId={representative.id as string} />
 
         {/* Social accordions — pass Adventure tokens */}
         <GolfersListAccordion
