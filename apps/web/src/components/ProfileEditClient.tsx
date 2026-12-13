@@ -6,6 +6,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import Link from 'next/link'
 import { COUNTRY_OPTIONS as COUNTRIES } from '@/lib/countries'
 import { normalizeSearch } from '@/lib/search'
+import { TEE_TIMES_PUBLIC_ENABLED } from '@/lib/tee-times'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Props = {
@@ -461,7 +462,9 @@ export default function ProfileEditClient(props: Props) {
             borderBottom: '1px solid var(--color-mgp-border-faint)',
             fontSize: 13, color: 'var(--color-mgp-ink-3)', lineHeight: 1.4,
           }}>
-            Optional. You need a birth year showing 18+ to see and post tee times for everyone.
+            {TEE_TIMES_PUBLIC_ENABLED
+              ? 'Optional. You need a birth year showing 18+ to see and post tee times for everyone.'
+              : 'Optional.'}
           </div>
 
           {/* Birth year */}

@@ -30,6 +30,14 @@ export type TeeTimeRow = {
   distance_km: number | null
 }
 
+/**
+ * "Everyone" (public) posts are built but hidden for launch: tee times start
+ * friends-only. Flip to true to show the Everyone option in the post form,
+ * the Friends/Everyone filter, and public posts on the club page. The DB
+ * rules for public posts (18+, RLS) are already live either way.
+ */
+export const TEE_TIMES_PUBLIC_ENABLED = false
+
 export const TEE_TIME_MAX_MESSAGE = 280
 export const TEE_TIME_MAX_DAYS_AHEAD = 60
 

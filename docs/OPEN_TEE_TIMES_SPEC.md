@@ -1,7 +1,8 @@
 # Open tee times — build spec
 
 Status: **approved for build** (Thomas, 2026-12-13). Mockups: https://claude.ai/artifact/5eEzshuymrQs1hEPNUZvhy
-DB migration: `supabase/migrations/20261213_open_tee_times.sql`
+DB migrations: `supabase/migrations/20261213_open_tee_times.sql`,
+`supabase/migrations/20261213120000_tee_time_audience.sql` (selected friends)
 
 This file is the source of truth for the feature. Every Claude Code prompt
 for this feature points here — read the section it names before writing code.
@@ -21,8 +22,9 @@ never holds spots and never confirms anything — it is a notice board.
 |---|---|
 | Booking | None. Everything is agreed outside the app. |
 | Who can see the overview | Only logged-in users with a finished profile (web proxy + RLS). |
-| Visibility per post | `friends` or `public` ("Everyone"). Public includes friends. |
-| Push | Optional "Notify my friends" when posting. Only on create, never on edit. |
+| Visibility per post | `friends` or `public` ("Everyone"). Public includes friends. A `friends` post can be narrowed to **selected friends** (checkboxes); only they see it. No selection = all friends. |
+| Launch | **Friends only.** "Everyone" is built (DB + UI) but hidden behind `TEE_TIMES_PUBLIC_ENABLED = false` (web `lib/tee-times.ts`; mobile gets the same flag). No Everyone option, no Friends/Everyone filter, club page shows friends' posts only. |
+| Push | Optional "Notify my friends" when posting. Only on create, never on edit. With selected friends, only they get the push. |
 | Replies | "Message [first name]" opens the existing 1:1 chat. No join/accept flow. |
 | Spots | Structured field, 1–3. |
 | Closing | Host can close (and reopen) or delete a post. Past dates disappear automatically. |
@@ -55,6 +57,19 @@ message ≤280, status 'open'|'closed', created_at, updated_at`
 - Insert fails if: no profile, guidelines not accepted, public post by a
   non-adult, date outside today…today+60, or rate limit hit
   (`tee_time_rate_limit` error).
+
+### `public.tee_time_audience` (selected friends)
+`tee_time_id → tee_times, user_id → profiles` — the friends a `friends`
+post is limited to. No rows = all friends. Ignored for `public` posts.
+- Only the host reads/writes it, and only accepted friends can be added (RLS).
+- Write through the RPCs, not the table:
+  - `create_tee_time(p_course_id, p_tee_date, p_tee_time, p_open_spots,
+    p_visibility, p_notify_friends, p_message, p_audience uuid[])` → new id.
+    Inserts post + audience in one transaction, so the push (fired at
+    commit) reaches only the selected friends.
+  - `set_tee_time_audience(p_tee_time_id, p_audience uuid[])` → replaces
+    the audience on edit (empty/null = all friends; always cleared for
+    `public` posts).
 
 ### `public.profile_details` (one row per user, created on first save)
 `user_id, birth_year, gender, show_age_gender (default false),
@@ -147,12 +162,20 @@ existing patterns):
 - Course picker (reuse the existing course search used by /log), date,
   time, open spots 1–3 (stepper), Who can see it (Friends / Everyone),
   "Notify my friends" switch (default on), message textarea (280, counter).
+- With Friends selected: a list of the user's friends with checkboxes, all
+  checked by default, plus "Select all" / "Clear". Unchecking narrows who
+  sees the post and who gets the push. At least one must be checked to post.
+  All checked = all friends (no audience saved, so friends added later also
+  see it). Hidden when Everyone is selected. Label: "Choose friends".
+- Create via `create_tee_time(...)`; on edit update the row, then
+  `set_tee_time_audience(...)`.
 - `?course=<id>` pre-fills the course (used from the club page).
 - Everyone disabled with explanation if not 18+.
 - First post: checkbox "I agree to the Community Guidelines" (link) →
   writes `profile_details.guidelines_accepted_at`. Not shown again after.
 - Summary under the button: "Visible to … · friends get a push · removed
-  after <date>".
+  after <date>". With a selection: "Visible to N selected friends · they get
+  a push · removed after <date>".
 - Errors: rate limit → "You've posted 5 tee times in the last 24 hours. Try
   again later."
 - After post → back to the overview.

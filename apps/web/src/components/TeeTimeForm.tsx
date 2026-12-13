@@ -8,14 +8,16 @@ import CourseBrowser from '@/components/CourseBrowser'
 import type { CourseRow, CountryOption } from '@/components/CourseBrowser'
 import { isGenericCourseName } from '@/lib/course-display'
 import {
-  TEE_TIME_MAX_DAYS_AHEAD, TEE_TIME_MAX_MESSAGE,
+  TEE_TIME_MAX_DAYS_AHEAD, TEE_TIME_MAX_MESSAGE, TEE_TIMES_PUBLIC_ENABLED,
   addDays, formatTeeDate, localToday,
 } from '@/lib/tee-times'
 
 /**
  * TeeTimeForm — post or edit a tee time (docs/OPEN_TEE_TIMES_SPEC.md §3c).
- * Insert/update go straight to public.tee_times; RLS enforces profile,
- * guidelines, 18+ for "Everyone", the date window and ownership, and a
+ * Create goes through create_tee_time() (post + selected friends in one
+ * transaction, so the push reaches only them); edit updates the row and then
+ * set_tee_time_audience(). RLS enforces profile, guidelines, 18+ for
+ * "Everyone", the date window, ownership and friends-only audiences; a
  * trigger enforces the 5-per-24h rate limit.
  */
 
@@ -35,7 +37,11 @@ export type TeeTimeFormInitial = {
   openSpots: number
   visibility: 'friends' | 'public'
   message: string
+  /** Selected friends; empty = all friends. */
+  audience: string[]
 }
+
+export type TeeTimeFormFriend = { id: string; name: string }
 
 const RATE_LIMIT_COPY = "You've posted 5 tee times in the last 24 hours. Try again later."
 const OVERVIEW_HREF = '/social?tab=teetimes'
@@ -47,6 +53,15 @@ const eyebrow: React.CSSProperties = {
   letterSpacing: 1.5,
   textTransform: 'uppercase',
   color: 'var(--color-mgp-ink-3)',
+}
+
+const textButton: React.CSSProperties = {
+  background: 'none', border: 'none', padding: 0,
+  minHeight: 32,
+  fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+  color: 'var(--color-mgp-cover)',
+  textDecoration: 'underline',
+  cursor: 'pointer',
 }
 
 const field: React.CSSProperties = {
@@ -68,6 +83,7 @@ export default function TeeTimeForm({
   isAdult,
   guidelinesAccepted,
   initial,
+  friends,
   prefilledCourse,
   countries,
   hiddenIds,
@@ -78,6 +94,7 @@ export default function TeeTimeForm({
   isAdult: boolean
   guidelinesAccepted: boolean
   initial: TeeTimeFormInitial | null
+  friends: TeeTimeFormFriend[]
   prefilledCourse: TeeTimeFormCourse | null
   countries: CountryOption[]
   hiddenIds: string[]
@@ -100,19 +117,37 @@ export default function TeeTimeForm({
   const [teeTime, setTeeTime] = useState(initial?.teeTime ?? '')
   const [spots, setSpots] = useState(initial?.openSpots ?? 2)
   const [visibility, setVisibility] = useState<'friends' | 'public'>(
-    initial?.visibility ?? (isAdult ? 'public' : 'friends')
+    initial?.visibility ?? (TEE_TIMES_PUBLIC_ENABLED && isAdult ? 'public' : 'friends')
   )
   const [notify, setNotify] = useState(true)
   const [message, setMessage] = useState(initial?.message ?? '')
   const [agreed, setAgreed] = useState(false)
+  // Chosen friends. Starts as everyone, or the saved selection when editing.
+  const [selected, setSelected] = useState<Set<string>>(() => {
+    const saved = (initial?.audience ?? []).filter(id => friends.some(f => f.id === id))
+    return new Set(saved.length > 0 ? saved : friends.map(f => f.id))
+  })
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   const needsGuidelines = !isEdit && !guidelinesAccepted
   const dateValid = !!teeDate && teeDate >= today && teeDate <= maxDate
+  const showFriendPicker = visibility === 'friends' && friends.length > 0
+  // All checked = all friends (no audience saved, so later friends see it too).
+  const narrowed = showFriendPicker && selected.size < friends.length
   const canSubmit = !!course && dateValid && !!teeTime && (!needsGuidelines || agreed) && !saving
     && (visibility === 'friends' || isAdult)
+    && (!showFriendPicker || selected.size > 0)
+
+  function toggleFriend(id: string) {
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   function pickCourse(c: CourseRow) {
     setCourse({ id: c.id, name: c.name, club: c.club, country: c.country, flag: c.flag })
@@ -135,18 +170,39 @@ export default function TeeTimeForm({
       }
     }
 
-    const payload = {
-      course_id: course.id,
-      tee_date: teeDate,
-      tee_time: teeTime,
-      open_spots: spots,
-      visibility,
-      message: message.trim() || null,
-    }
+    const audience = narrowed ? [...selected] : null
 
-    const { error: err } = isEdit
-      ? await supabase.from('tee_times').update(payload).eq('id', initial!.id)
-      : await supabase.from('tee_times').insert({ ...payload, host_id: userId, notify_friends: notify })
+    let err: { message?: string } | null = null
+    if (isEdit) {
+      const { error: updErr } = await supabase.from('tee_times').update({
+        course_id: course.id,
+        tee_date: teeDate,
+        tee_time: teeTime,
+        open_spots: spots,
+        visibility,
+        message: message.trim() || null,
+      }).eq('id', initial!.id)
+      err = updErr
+      if (!err) {
+        const { error: audErr } = await supabase.rpc('set_tee_time_audience', {
+          p_tee_time_id: initial!.id,
+          p_audience: audience,
+        })
+        err = audErr
+      }
+    } else {
+      const { error: insErr } = await supabase.rpc('create_tee_time', {
+        p_course_id: course.id,
+        p_tee_date: teeDate,
+        p_tee_time: teeTime,
+        p_open_spots: spots,
+        p_visibility: visibility,
+        p_notify_friends: notify,
+        p_message: message.trim() || null,
+        p_audience: audience,
+      })
+      err = insErr
+    }
 
     if (err) {
       setSaving(false)
@@ -166,8 +222,12 @@ export default function TeeTimeForm({
 
   // ── Summary line under the button ─────────────────────────────────────────
   const summary = [
-    visibility === 'public' ? 'Visible to everyone on MGP' : 'Visible to your friends only',
-    !isEdit && notify ? 'friends get a push' : null,
+    visibility === 'public'
+      ? 'Visible to everyone on MGP'
+      : narrowed
+        ? `Visible to ${selected.size} selected ${selected.size === 1 ? 'friend' : 'friends'}`
+        : 'Visible to your friends only',
+    !isEdit && notify ? (narrowed ? 'they get a push' : 'friends get a push') : null,
     dateValid ? `removed after ${formatTeeDate(teeDate)}` : null,
   ].filter(Boolean).join(' · ')
 
@@ -281,7 +341,8 @@ export default function TeeTimeForm({
           </div>
         )}
 
-        {/* Who can see it */}
+        {/* Who can see it — hidden while public posts are off (friends only) */}
+        {TEE_TIMES_PUBLIC_ENABLED && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={eyebrow} id="vis-label">Who can see it</span>
           <div role="group" aria-labelledby="vis-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
@@ -323,6 +384,52 @@ export default function TeeTimeForm({
             </span>
           )}
         </div>
+        )}
+
+        {/* Choose friends — narrows who sees the post and who gets the push */}
+        {showFriendPicker && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <span style={eyebrow} id="friends-label">Choose friends</span>
+              <span style={{ display: 'flex', gap: 14 }}>
+                <button type="button" onClick={() => setSelected(new Set(friends.map(f => f.id)))} style={textButton}>
+                  Select all
+                </button>
+                <button type="button" onClick={() => setSelected(new Set())} style={textButton}>
+                  Clear
+                </button>
+              </span>
+            </div>
+            <div role="group" aria-labelledby="friends-label" style={{
+              ...field,
+              padding: '4px 0',
+              maxHeight: 240,
+              overflowY: 'auto',
+              fontWeight: 500,
+            }}>
+              {friends.map(f => (
+                <label key={f.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  minHeight: 44, padding: '0 12px',
+                  cursor: 'pointer',
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(f.id)}
+                    onChange={() => toggleFriend(f.id)}
+                    style={{ width: 18, height: 18, accentColor: 'var(--color-mgp-cover)', flexShrink: 0 }}
+                  />
+                  <span style={{ fontSize: 15 }}>{f.name}</span>
+                </label>
+              ))}
+            </div>
+            <span style={{ fontSize: 13, color: selected.size === 0 ? 'var(--color-mgp-danger)' : 'var(--color-mgp-ink-3)' }}>
+              {selected.size === 0
+                ? 'Choose at least one friend.'
+                : `${selected.size} of ${friends.length} selected`}
+            </span>
+          </div>
+        )}
 
         {/* Notify — create only; edits never re-notify */}
         {!isEdit && (

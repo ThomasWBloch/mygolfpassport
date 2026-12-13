@@ -9,6 +9,7 @@ import BlockConfirmDialog from '@/components/BlockConfirmDialog'
 import { isGenericCourseName } from '@/lib/course-display'
 import {
   type TeeTimeRow,
+  TEE_TIMES_PUBLIC_ENABLED,
   demographicsLabel, firstName, formatTeeDate, formatTeeTime, spotsLabel, teeDateStamp,
 } from '@/lib/tee-times'
 
@@ -98,7 +99,8 @@ export default function TeeTimesClient({
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   ))
 
-  const [scope, setScope] = useState<Scope>('all')
+  // Friends-only while public posts are switched off (TEE_TIMES_PUBLIC_ENABLED).
+  const [scope, setScope] = useState<Scope>(TEE_TIMES_PUBLIC_ENABLED ? 'all' : 'friends')
   const [sort, setSort] = useState<Sort>('near')
   const [locState, setLocState] = useState<LocState>('checking')
   const [coords, setCoords] = useState<Coords | null>(null)
@@ -246,7 +248,7 @@ export default function TeeTimesClient({
   // ── Render ─────────────────────────────────────────────────────────────────
   const own = items.filter(t => t.is_own)
   const others = items.filter(t => !t.is_own)
-  const showAdultNotice = scope === 'all' && !isAdult && !hasBirthYear
+  const showAdultNotice = TEE_TIMES_PUBLIC_ENABLED && scope === 'all' && !isAdult && !hasBirthYear
 
   const locationLine = (() => {
     if (locState === 'checking') return null
@@ -292,6 +294,7 @@ export default function TeeTimesClient({
         borderBottom: '1px solid var(--color-mgp-border)',
       }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+          {TEE_TIMES_PUBLIC_ENABLED && (
           <div role="group" aria-label="Show tee times from" style={{ display: 'flex', border: '1px solid var(--color-mgp-border-strong)', borderRadius: 4, overflow: 'hidden' }}>
             {([['friends', 'Friends'], ['all', 'Everyone']] as const).map(([v, label]) => (
               <button
@@ -309,6 +312,7 @@ export default function TeeTimesClient({
               </button>
             ))}
           </div>
+          )}
           {locationLine && (
             <span style={{ fontSize: 13, color: 'var(--color-mgp-ink-3)' }}>{locationLine}</span>
           )}

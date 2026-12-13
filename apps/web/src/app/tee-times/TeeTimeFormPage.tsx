@@ -5,7 +5,7 @@ import { notFound, redirect } from 'next/navigation'
 import ProfileButton from '@/components/ProfileButton'
 import BackButton from '@/components/BackButton'
 import TeeTimeForm from '@/components/TeeTimeForm'
-import type { TeeTimeFormCourse, TeeTimeFormInitial } from '@/components/TeeTimeForm'
+import type { TeeTimeFormCourse, TeeTimeFormFriend, TeeTimeFormInitial } from '@/components/TeeTimeForm'
 import type { CountryOption } from '@/components/CourseBrowser'
 import { computeInitials } from '@/lib/initials'
 import { getComboComponentIds } from '@/lib/combo-components'
@@ -42,7 +42,7 @@ export default async function TeeTimeFormPage({
 
   if (editId !== undefined && !isUuid(editId)) notFound()
 
-  const [profileResult, detailsResult, hiddenIds, courseCountResult, courseResult, editResult] = await Promise.all([
+  const [profileResult, detailsResult, hiddenIds, courseCountResult, courseResult, editResult, friendshipsResult, audienceResult] = await Promise.all([
     supabase.from('profiles').select('full_name, home_country').eq('id', user.id).single(),
     supabase.from('profile_details').select('birth_year, guidelines_accepted_at').eq('user_id', user.id).maybeSingle(),
     getComboComponentIds(supabase),
@@ -57,7 +57,28 @@ export default async function TeeTimeFormPage({
           .eq('id', editId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    // Friends for the "Choose friends" checklist.
+    supabase
+      .from('friendships')
+      .select('user_id, friend_id')
+      .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`)
+      .eq('status', 'accepted'),
+    // Current selection when editing (RLS: only the host can read it).
+    editId
+      ? supabase.from('tee_time_audience').select('user_id').eq('tee_time_id', editId)
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
   ])
+
+  const friendIds = [...new Set(
+    (friendshipsResult.data ?? []).map(f => (f.user_id === user.id ? f.friend_id : f.user_id) as string)
+  )]
+  const { data: friendProfiles } = friendIds.length > 0
+    ? await supabase.from('profiles').select('id, full_name').in('id', friendIds)
+    : { data: [] as { id: string; full_name: string | null }[] }
+  const friends: TeeTimeFormFriend[] = (friendProfiles ?? [])
+    .map(p => ({ id: p.id as string, name: ((p.full_name as string | null) ?? '').trim() || 'Golfer' }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const initialAudience = ((audienceResult.data ?? []) as { user_id: string }[]).map(a => a.user_id)
 
   type EditRow = {
     id: string
@@ -82,6 +103,7 @@ export default async function TeeTimeFormPage({
       openSpots: editRow.open_spots,
       visibility: editRow.visibility,
       message: editRow.message ?? '',
+      audience: initialAudience,
     }
   }
 
@@ -137,6 +159,7 @@ export default async function TeeTimeFormPage({
           isAdult={isAdultBirthYear(birthYear)}
           guidelinesAccepted={guidelinesAccepted}
           initial={initial}
+          friends={friends}
           prefilledCourse={(courseResult as { data: TeeTimeFormCourse | null }).data}
           countries={countries}
           hiddenIds={hiddenIds}

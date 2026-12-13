@@ -16,7 +16,7 @@ import { getComboComponentIds } from '@/lib/combo-components'
 import { parseStateFromUsAddress } from '@/lib/club-display'
 import { fetchRoundsForCourseCounts } from '@/lib/counts'
 import ClubTeeTimes from '@/components/ClubTeeTimes'
-import type { TeeTimeRow } from '@/lib/tee-times'
+import { TEE_TIMES_PUBLIC_ENABLED, type TeeTimeRow } from '@/lib/tee-times'
 
 export default async function ClubPage({ params }: { params: Promise<{ country: string; club: string }> }) {
   const { country: countrySlug, club: clubSlug } = await params
@@ -187,6 +187,7 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
     supabase.rpc('open_tee_times', {
       p_club: clubName,
       p_country: representative.country as string,
+      p_scope: TEE_TIMES_PUBLIC_ENABLED ? 'all' : 'friends',
       p_sort: 'soon',
       p_limit: 5,
     }),
