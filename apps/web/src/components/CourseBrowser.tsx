@@ -49,6 +49,11 @@ interface Props {
   // isn't pushed off the fold by the (~240px) illustration. The search
   // itself still works.
   hideEmptyState?: boolean
+  // Log mode only: label of the per-course select chip (default "Log"), and
+  // whether "Courses near you" may include courses the user has played
+  // (default false — /log is about new stamps; tee-time posting isn't).
+  selectLabel?: string
+  nearbyIncludePlayed?: boolean
 }
 
 // Subdivision flag emojis (England, Scotland, Wales) render as black squares
@@ -66,7 +71,7 @@ function displayFlag(flag: string | null, country: string | null): string {
   return flag ?? '🌍'
 }
 
-export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mode = 'browse', onSelectCourse, userHomeCountry = null, courseCount = 0, restrictedCountries, hideEmptyState = false }: Props) {
+export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mode = 'browse', onSelectCourse, userHomeCountry = null, courseCount = 0, restrictedCountries, hideEmptyState = false, selectLabel = 'Log', nearbyIncludePlayed = false }: Props) {
   const isLog = mode === 'log'
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -268,7 +273,7 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords
-        fetch(`/api/courses/nearby?lat=${latitude}&lng=${longitude}`)
+        fetch(`/api/courses/nearby?lat=${latitude}&lng=${longitude}${nearbyIncludePlayed ? '&include_played=1' : ''}`)
           .then(r => {
             if (!r.ok) {
               setNearbyError(true)
@@ -290,7 +295,7 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 600_000 }
     )
-  }, [isLog])
+  }, [isLog, nearbyIncludePlayed])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -703,7 +708,7 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
                             background: 'var(--color-mgp-cover)',
                             borderRadius: 4,
                             padding: '4px 10px', whiteSpace: 'nowrap',
-                          }}>Log</span>
+                          }}>{selectLabel}</span>
                         ) : (
                           <span style={{ fontSize: 13, color: 'var(--color-mgp-ink-3)' }}>›</span>
                         )}

@@ -9,9 +9,11 @@ import SocialFeedView from './SocialFeedView'
 import SocialFriendsView from './SocialFriendsView'
 import SocialLeaderboardView from './SocialLeaderboardView'
 import SocialMessagesView from './SocialMessagesView'
+import SocialTeeTimesView from './SocialTeeTimesView'
 
 /**
- * /social — Phase 2 section page with four subtabs.
+ * /social — Phase 2 section page with five subtabs (Tee times added for
+ * docs/OPEN_TEE_TIMES_SPEC.md §3b).
  *
  * Each subtab is its own async server component fetching its own data so
  * a page-load only pays for the active view. The legacy routes /friends,
@@ -20,8 +22,8 @@ import SocialMessagesView from './SocialMessagesView'
  * has settled.
  */
 
-type Tab = 'feed' | 'friends' | 'leaderboard' | 'messages'
-const VALID: ReadonlySet<string> = new Set(['feed', 'friends', 'leaderboard', 'messages'])
+type Tab = 'feed' | 'friends' | 'leaderboard' | 'messages' | 'teetimes'
+const VALID: ReadonlySet<string> = new Set(['feed', 'friends', 'leaderboard', 'messages', 'teetimes'])
 
 export default async function SocialPage({
   searchParams,
@@ -139,6 +141,7 @@ export default async function SocialPage({
             { value: 'friends', label: 'Friends' },
             { value: 'leaderboard', label: 'Leaderboard' },
             { value: 'messages', label: 'Messages', dot: (unreadCount ?? 0) > 0 },
+            { value: 'teetimes', label: 'Tee times' },
           ]}
           active={tab}
           getHref={(v) => (v === 'feed' ? '/social' : `/social?tab=${v}`)}
@@ -149,6 +152,7 @@ export default async function SocialPage({
       {tab === 'friends' && <SocialFriendsView />}
       {tab === 'leaderboard' && <SocialLeaderboardView />}
       {tab === 'messages' && <SocialMessagesView />}
+      {tab === 'teetimes' && <SocialTeeTimesView />}
     </div>
   )
 }
