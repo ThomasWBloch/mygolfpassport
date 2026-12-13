@@ -21,7 +21,20 @@ type Props = {
   showInSearch: boolean
   showCourseCount: boolean
   hideFromFeeds: boolean
+  // profile_details (private row, own-only RLS) — see docs/OPEN_TEE_TIMES_SPEC.md §2
+  birthYear: number | null
+  gender: string | null
+  showAgeGender: boolean
+  teeTimePush: boolean
 }
+
+// profile_details.gender values ↔ labels
+const GENDER_OPTIONS: { value: string; label: string }[] = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+  { value: 'undisclosed', label: 'Prefer not to say' },
+]
 
 // ── Toggle (Adventure-tokens version) ────────────────────────────────────────
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
@@ -89,6 +102,17 @@ const inputStyle: React.CSSProperties = {
   background: 'var(--color-mgp-cream-warm)',
 }
 
+// ── Select style (input + custom chevron) ─────────────────────────────────────
+const selectStyle: React.CSSProperties = {
+  ...inputStyle,
+  cursor: 'pointer',
+  appearance: 'none',
+  backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath fill=\'%238a7d5f\' d=\'M6 8L1 3h10z\'/%3E%3C/svg%3E")',
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: 'right 12px center',
+  paddingRight: 32,
+}
+
 // ── Card styling reused across sections ───────────────────────────────────────
 const cardStyle: React.CSSProperties = {
   background: 'var(--color-mgp-paper)',
@@ -144,6 +168,16 @@ export default function ProfileEditClient(props: Props) {
   const [showInSearch, setShowInSearch]       = useState(props.showInSearch)
   const [showCourseCount, setShowCourseCount] = useState(props.showCourseCount)
   const [hideFromFeeds, setHideFromFeeds]     = useState(props.hideFromFeeds)
+
+  // ── About you (profile_details) ─────────────────────────────────────────────
+  const [birthYear, setBirthYear]         = useState(props.birthYear != null ? String(props.birthYear) : '')
+  const [gender, setGender]               = useState(props.gender ?? '')
+  const [showAgeGender, setShowAgeGender] = useState(props.showAgeGender)
+  const [teeTimePush, setTeeTimePush]     = useState(props.teeTimePush)
+  const [detailsError, setDetailsError]   = useState('')
+  const currentYear = new Date().getFullYear()
+  const birthYearOptions: number[] = []
+  for (let y = currentYear - 10; y >= currentYear - 100; y--) birthYearOptions.push(y)
 
   // ── Club search state (on-demand from Supabase) ─────────────────────────────
   const [clubResults, setClubResults] = useState<ClubResult[]>([])
@@ -230,6 +264,22 @@ export default function ProfileEditClient(props: Props) {
   // ── Save privacy toggle ─────────────────────────────────────────────────────
   async function saveToggle(field: string, value: boolean) {
     await supabase.from('profiles').update({ [field]: value }).eq('id', props.userId)
+  }
+
+  // ── Save "About you" field ──────────────────────────────────────────────────
+  // One row per user, created on first save. Upsert only sends the changed
+  // column, so the other columns keep their value (or their DB default).
+  async function saveDetail(patch: {
+    birth_year?: number | null
+    gender?: string | null
+    show_age_gender?: boolean
+    tee_time_push?: boolean
+  }) {
+    setDetailsError('')
+    const { error } = await supabase
+      .from('profile_details')
+      .upsert({ user_id: props.userId, ...patch }, { onConflict: 'user_id' })
+    if (error) setDetailsError(error.message)
   }
 
   // ── Sign out ────────────────────────────────────────────────────────────────
@@ -398,6 +448,91 @@ export default function ProfileEditClient(props: Props) {
               {saving ? 'Saving…' : 'Save changes'}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ── About you (optional, private by default) ──────────────────────── */}
+      <div>
+        <SectionHeader>About you</SectionHeader>
+        <div style={cardStyle}>
+
+          <div style={{
+            padding: '12px 16px',
+            borderBottom: '1px solid var(--color-mgp-border-faint)',
+            fontSize: 13, color: 'var(--color-mgp-ink-3)', lineHeight: 1.4,
+          }}>
+            Optional. You need a birth year showing 18+ to see and post tee times for everyone.
+          </div>
+
+          {/* Birth year */}
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--color-mgp-border-faint)' }}>
+            <div style={cardLabelStyle}>Birth year</div>
+            <select
+              value={birthYear}
+              onChange={e => {
+                const v = e.target.value
+                setBirthYear(v)
+                saveDetail({ birth_year: v === '' ? null : parseInt(v, 10) })
+              }}
+              style={selectStyle}
+            >
+              <option value="">Not set</option>
+              {birthYearOptions.map(y => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Gender */}
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--color-mgp-border-faint)' }}>
+            <div style={cardLabelStyle}>Gender</div>
+            <select
+              value={gender}
+              onChange={e => {
+                const v = e.target.value
+                setGender(v)
+                saveDetail({ gender: v === '' ? null : v })
+              }}
+              style={selectStyle}
+            >
+              <option value="">Not set</option>
+              {GENDER_OPTIONS.map(g => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {[
+            {
+              label: 'Show age & gender on my profile and tee times',
+              checked: showAgeGender,
+              onChange: (v: boolean) => { setShowAgeGender(v); saveDetail({ show_age_gender: v }) },
+            },
+            {
+              label: 'Push me when friends post a tee time',
+              checked: teeTimePush,
+              onChange: (v: boolean) => { setTeeTimePush(v); saveDetail({ tee_time_push: v }) },
+            },
+          ].map(({ label, checked, onChange }, i, arr) => (
+            <div key={label} style={{
+              padding: '14px 16px',
+              borderBottom: i < arr.length - 1 ? '1px solid var(--color-mgp-border-faint)' : 'none',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+            }}>
+              <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--color-mgp-ink)' }}>{label}</div>
+              <Toggle checked={checked} onChange={onChange} />
+            </div>
+          ))}
+
+          {detailsError && (
+            <div style={{
+              padding: '10px 16px',
+              borderTop: '1px solid var(--color-mgp-border-faint)',
+              fontSize: 13, color: 'var(--color-mgp-danger)',
+            }}>
+              {detailsError}
+            </div>
+          )}
         </div>
       </div>
 

@@ -30,6 +30,13 @@ export default async function ProfileEditPage() {
     .eq('id', user.id)
     .single()
 
+  // Private "About you" row — may not exist yet (created on first save).
+  const { data: details } = await supabase
+    .from('profile_details')
+    .select('birth_year, gender, show_age_gender, tee_time_push')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
   const fullName =
     profile?.full_name ??
     user.user_metadata?.full_name ??
@@ -113,6 +120,10 @@ export default async function ProfileEditPage() {
           showInSearch={profile?.show_in_search ?? true}
           showCourseCount={profile?.show_course_count ?? true}
           hideFromFeeds={profile?.hide_from_feeds ?? false}
+          birthYear={details?.birth_year ?? null}
+          gender={details?.gender ?? null}
+          showAgeGender={details?.show_age_gender ?? false}
+          teeTimePush={details?.tee_time_push ?? true}
         />
       </div>
     </div>

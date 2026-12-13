@@ -59,7 +59,7 @@ export default function PrivacyPolicyPage() {
         <h1 style={{ fontFamily: 'var(--font-mgp-display)', fontSize: 30, fontWeight: 500, color: 'var(--color-mgp-ink)', marginBottom: 6 }}>
           Privacy Policy
         </h1>
-        <p style={{ fontSize: 13, color: 'var(--color-mgp-ink-3)', marginBottom: 20 }}>Last updated: October 30, 2026</p>
+        <p style={{ fontSize: 13, color: 'var(--color-mgp-ink-3)', marginBottom: 20 }}>Last updated: December 13, 2026</p>
 
         <p style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--color-mgp-ink-2)' }}>
           My Golf Passport (&ldquo;we,&rdquo; &ldquo;us,&rdquo; &ldquo;our&rdquo;) lets you log the golf courses you&apos;ve played,
@@ -83,9 +83,24 @@ export default function PrivacyPolicyPage() {
             where you were and when, over time.
           </p>
           <p style={{ marginTop: 10 }}>
-            <strong>Location (temporary):</strong> if you use the &ldquo;Nearby courses&rdquo; feature, we ask your device
-            for your current location to find courses close to you. This is used only in the moment to run that search —
-            we do not store your device location.
+            <strong>About you (optional):</strong> your birth year and gender, if you choose to add them. We use your
+            birth year to check that you&apos;re 18 or over before you can see or post tee times for everyone. Both are
+            hidden from other users unless you turn on &ldquo;Show age &amp; gender&rdquo;; then others see an age range
+            (for example &ldquo;40s&rdquo;), never your exact birth year.
+          </p>
+          <p style={{ marginTop: 10 }}>
+            <strong>Tee-time posts:</strong> when you post a tee time we store the course, date, time, number of open
+            spots, your message, who can see it (friends or everyone) and whether your friends should get a
+            notification. Posts are no longer shown after the tee-time date.
+          </p>
+          <p style={{ marginTop: 10 }}>
+            <strong>Blocks and reports:</strong> who you have blocked, and any reports you send about a post, a message or
+            a user — including the reason and any details you add.
+          </p>
+          <p style={{ marginTop: 10 }}>
+            <strong>Location (temporary):</strong> if you use the &ldquo;Nearby courses&rdquo; feature, or sort open tee
+            times by distance, we ask your device for your current location to find courses close to you. This is used
+            only in the moment to run that search — we do not store your device location.
           </p>
           <p style={{ marginTop: 10 }}>
             <strong>Communications:</strong> messages you send to other users through the app, and any feedback you submit
@@ -111,6 +126,13 @@ export default function PrivacyPolicyPage() {
           <ul style={{ paddingLeft: 20, margin: 0 }}>
             <li>To provide the core service: your profile, your logged rounds, badges, and social features.</li>
             <li style={{ marginTop: 6 }}>To let you connect and communicate with friends on the platform.</li>
+            <li style={{ marginTop: 6 }}>
+              To show your tee-time posts to the people you choose, and to let other golfers contact you about them.
+            </li>
+            <li style={{ marginTop: 6 }}>
+              To keep the community safe: applying blocks, reviewing reports, and checking age before showing posts
+              meant for everyone.
+            </li>
             <li style={{ marginTop: 6 }}>To send you service emails (confirmations, password resets, referral invites).</li>
             <li style={{ marginTop: 6 }}>
               To send you news and offers, <strong>only</strong> if you&apos;ve actively opted in during onboarding. You can
@@ -142,6 +164,12 @@ export default function PrivacyPolicyPage() {
           <p style={{ marginTop: 10 }}>
             <strong>Other users:</strong> your profile (name, home club, handicap if you choose to show it, course count)
             is visible to other users depending on your privacy settings. Messages you send are visible to the recipient.
+          </p>
+          <p style={{ marginTop: 10 }}>
+            <strong>Tee-time posts</strong> are visible to your friends, or — if you choose &ldquo;Everyone&rdquo; — to
+            all signed-in users aged 18 or over. They show your name, photo, handicap and, only if you&apos;ve turned it
+            on, your age range and gender. People you have blocked, and people who have blocked you, can&apos;t see your
+            posts. Reports are seen only by us.
           </p>
           <p style={{ marginTop: 10 }}>
             <strong>Booking links:</strong> we may include links to third-party golf course booking or tee-time services.
