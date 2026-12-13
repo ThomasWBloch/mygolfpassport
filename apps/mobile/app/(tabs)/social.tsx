@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { colors } from '@mygolfpassport/shared';
 
@@ -7,19 +7,21 @@ import FeedSubtab from '@/components/social/FeedSubtab';
 import FriendsSubtab from '@/components/social/FriendsSubtab';
 import LeaderboardSubtab from '@/components/social/LeaderboardSubtab';
 import MessagesSubtab from '@/components/social/MessagesSubtab';
+import TeeTimesSubtab from '@/components/social/TeeTimesSubtab';
 import Pill from '@/components/Pill';
 import TopBar from '@/components/TopBar';
 
-type SubTab = 'feed' | 'friends' | 'leaderboard' | 'messages';
+type SubTab = 'feed' | 'friends' | 'leaderboard' | 'messages' | 'teetimes';
 
 const TABS: { key: SubTab; label: string }[] = [
   { key: 'feed', label: 'Feed' },
   { key: 'friends', label: 'Friends' },
   { key: 'leaderboard', label: 'Leaderboard' },
   { key: 'messages', label: 'Messages' },
+  { key: 'teetimes', label: 'Tee times' },
 ];
 
-const VALID_TABS = new Set<SubTab>(['feed', 'friends', 'leaderboard', 'messages']);
+const VALID_TABS = new Set<SubTab>(['feed', 'friends', 'leaderboard', 'messages', 'teetimes']);
 
 export default function SocialScreen() {
   // Matches web, where /social defaults to the Feed subtab — overridable via
@@ -33,18 +35,25 @@ export default function SocialScreen() {
     <View style={{ flex: 1, backgroundColor: colors.paper.cream }}>
       <TopBar />
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+      {/* Five pills no longer fit a narrow phone in one row, so the row
+          scrolls sideways instead of shrinking the labels further. */}
+      <View style={{ paddingTop: 16, paddingBottom: 12 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20 }}
+        >
           {TABS.map((t) => (
             <Pill key={t.key} label={t.label} active={tab === t.key} onPress={() => setTab(t.key)} />
           ))}
-        </View>
+        </ScrollView>
       </View>
 
       {tab === 'feed' && <FeedSubtab onFindFriends={() => setTab('friends')} />}
       {tab === 'friends' && <FriendsSubtab />}
       {tab === 'leaderboard' && <LeaderboardSubtab />}
       {tab === 'messages' && <MessagesSubtab />}
+      {tab === 'teetimes' && <TeeTimesSubtab />}
     </View>
   );
 }

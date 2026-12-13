@@ -104,6 +104,8 @@ function RootNavigator() {
         <Stack.Screen name="clubs/[country]/[club]" />
         <Stack.Screen name="profile/[userId]" />
         <Stack.Screen name="map" />
+        <Stack.Screen name="tee-times/new" />
+        <Stack.Screen name="tee-times/[id]" />
       </Stack.Protected>
       {/* Deep-link targets for the emailed confirm / recovery links — must be
           reachable regardless of session state, so they sit outside every
