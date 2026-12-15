@@ -454,7 +454,6 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
                   border: isMe
                     ? '1px dashed var(--color-mgp-gold)'
                     : '0.5px solid var(--color-mgp-border-faint)',
-                  transform: isMe ? 'rotate(0.8deg)' : 'rotate(-0.8deg)',
                   fontFamily: 'var(--font-mgp-body)',
                   fontSize: 15,
                   lineHeight: 1.5,
