@@ -235,7 +235,18 @@ a:active,
   }
 }
 
-.mgp-club-cols, .mgp-club-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mgp-club-cols, .mgp-club-col,
+.mgp-you-cols, .mgp-you-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+@media (min-width: 1024px) {
+  /* You → Profile: passport and sharing left, ratings and settings right. */
+  .mgp-you-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+}
 
 @media (max-width: 1023.98px) {
   .mgp-hide-mobile { display: none !important; }

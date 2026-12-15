@@ -62,7 +62,7 @@ export default async function YouBadgesView() {
   const earnedCount = earnedMap.size
 
   return (
-    <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 64px' }}>
+    <div className="mgp-frame-col" style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 64px' }}>
 
       {/* "x / y earned" counter pill — top-right of content area. The page
           title + eyebrow are owned by the SubTabs row above, so we keep

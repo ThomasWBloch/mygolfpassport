@@ -131,7 +131,7 @@ export default async function YouProfileView() {
     .map(r => ({ ...rowBase(r), rating: (r.rating as number | null) ?? 0, note: (r.note as string).trim() }))
 
   return (
-    <div
+    <div className="mgp-frame-col mgp-frame-wide"
       style={{
         maxWidth: 768,
         margin: '0 auto',
@@ -141,6 +141,10 @@ export default async function YouProfileView() {
         gap: 14,
       }}
     >
+      {/* Desktop (≥1024px): passport and sharing left, ratings and
+          settings right. Phones: one column, same order as before. */}
+      <div className="mgp-you-cols">
+      <div className="mgp-you-col">
       <PassportCard
         fullName={fullName}
         email={user.email ?? undefined}
@@ -172,7 +176,9 @@ export default async function YouProfileView() {
       />
 
       <ShareCard />
+      </div>
 
+      <div className="mgp-you-col">
       <ProfileRatingsReviews ratings={ratings} reviews={reviews} />
 
       {/* Quick link to settings (in addition to passport-card top-right) */}
@@ -219,6 +225,8 @@ export default async function YouProfileView() {
         </div>
         <span style={{ color: 'var(--color-mgp-ink-3)', fontSize: 18 }}>›</span>
       </Link>
+      </div>
+      </div>
     </div>
   )
 }

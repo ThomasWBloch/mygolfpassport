@@ -13,7 +13,7 @@ import Link from 'next/link'
 
 export default function YouBucketView() {
   return (
-    <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px' }}>
+    <div className="mgp-frame-col" style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px' }}>
       <div
         style={{
           background: 'var(--color-mgp-paper)',

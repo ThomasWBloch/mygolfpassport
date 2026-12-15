@@ -83,7 +83,7 @@ export default async function YouCoursesView() {
     .sort((a, b) => b.courseCount - a.courseCount)
 
   return (
-    <div
+    <div className="mgp-frame-col"
       style={{
         maxWidth: 768,
         margin: '0 auto',
