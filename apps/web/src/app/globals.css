@@ -55,9 +55,10 @@
      "Cormorant Garamond" / "Inter" directly never matches any @font-face on the
      page — it silently fell through to system fallback (Georgia, or Geist via the
      sans chain), which is why fonts looked inconsistent across devices. */
-  --font-mgp-display: var(--font-mgp-display-serif), Georgia, serif;
-  --font-mgp-body:    var(--font-mgp-body-sans), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-mgp-stamp:   var(--font-mgp-body-sans), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  /* --font-mgp-flags first: it only covers country-flag emoji (see layout.tsx). */
+  --font-mgp-display: var(--font-mgp-flags), var(--font-mgp-display-serif), Georgia, serif;
+  --font-mgp-body:    var(--font-mgp-flags), var(--font-mgp-body-sans), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --font-mgp-stamp:   var(--font-mgp-flags), var(--font-mgp-body-sans), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
 
   /* RADII */
   --radius-mgp-sm:   2px;

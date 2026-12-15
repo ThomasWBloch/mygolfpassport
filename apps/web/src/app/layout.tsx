@@ -34,6 +34,23 @@ const cormorant = localFont({
   adjustFontFallback: 'Times New Roman',
 })
 
+// Country-flag emoji (🇩🇰, 🏴 Scotland…) for Windows, which has none and
+// shows the letters "DK" instead. unicode-range limits the font to flag
+// characters, so it is only downloaded on pages that show a flag and never
+// touches other text. Twemoji art, CC-BY 4.0 — licence next to the file.
+const countryFlags = localFont({
+  src: './fonts/twemoji-country-flags.woff2',
+  variable: '--font-mgp-flags',
+  preload: false,
+  // No generated Arial fallback face: it would have no unicode-range and
+  // take over all text ahead of Inter/Cormorant.
+  adjustFontFallback: false,
+  declarations: [{
+    prop: 'unicode-range',
+    value: 'U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F',
+  }],
+})
+
 export const metadata: Metadata = {
   // Absolute base for og:image / icon URLs. Without it Next falls back to the
   // deployment's *.vercel.app host, which is what link previews then point at.
@@ -50,7 +67,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${cormorant.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${cormorant.variable} ${countryFlags.variable}`}
     >
       <body style={{ margin: 0, padding: 0 }}>
         {/* Width lives in globals.css (APP SHELL): a 430px phone column, and
