@@ -54,6 +54,12 @@ interface Props {
   // (default false — /log is about new stamps; tee-time posting isn't).
   selectLabel?: string
   nearbyIncludePlayed?: boolean
+  // Log mode only: the user's home-club courses, listed first ("Your home
+  // club") above "Courses near you". Used by Post a tee time.
+  homeCourses?: CourseRow[]
+  // Log mode only: drop the "Find a course" illustration card from the
+  // empty state, so the home club and nearby lists are what shows first.
+  hideIllustration?: boolean
 }
 
 // Subdivision flag emojis (England, Scotland, Wales) render as black squares
@@ -71,7 +77,7 @@ function displayFlag(flag: string | null, country: string | null): string {
   return flag ?? '🌍'
 }
 
-export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mode = 'browse', onSelectCourse, userHomeCountry = null, courseCount = 0, restrictedCountries, hideEmptyState = false, selectLabel = 'Log', nearbyIncludePlayed = false }: Props) {
+export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mode = 'browse', onSelectCourse, userHomeCountry = null, courseCount = 0, restrictedCountries, hideEmptyState = false, selectLabel = 'Log', nearbyIncludePlayed = false, homeCourses = [], hideIllustration = false }: Props) {
   const isLog = mode === 'log'
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -297,6 +303,33 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
     )
   }, [isLog, nearbyIncludePlayed])
 
+  const statusLine: React.CSSProperties = {
+    marginTop: 12,
+    fontFamily: 'var(--font-mgp-stamp)',
+    fontWeight: 600,
+    fontSize: 11, letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  }
+  const nearbyStatus = (
+    <>
+      {isLog && nearbyCourses === null && !nearbyError && (
+        <div style={{ ...statusLine, color: 'var(--color-mgp-ink-3)' }}>
+          Looking around you…
+        </div>
+      )}
+      {isLog && nearbyError && (
+        <div style={{ ...statusLine, color: 'var(--color-mgp-stamp-red)' }}>
+          ⚠ Couldn&rsquo;t load nearby courses
+        </div>
+      )}
+    </>
+  )
+
+  // Home-club courses first; nearby leaves them out so none shows twice.
+  const homeList = isLog ? homeCourses : []
+  const homeIds = new Set(homeList.map(c => c.id))
+  const nearbyList = (nearbyCourses ?? []).filter(c => !homeIds.has(c.id))
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
@@ -410,6 +443,8 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
           pushed below the fold by the ~240px illustration card. */}
       {!hasSearched && !searching && !hideEmptyState && (
         <>
+          {hideIllustration && nearbyStatus}
+          {!hideIllustration && (
           <div style={{
             background: 'var(--color-mgp-paper)',
             borderRadius: 8,
@@ -433,118 +468,29 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
                 ? <>{courseCount.toLocaleString('en-US')} golf courses in {countries.length} countries</>
                 : <>{countries.length} countries</>}
             </div>
-            {isLog && nearbyCourses === null && !nearbyError && (
-              <div style={{
-                marginTop: 12,
-                fontFamily: 'var(--font-mgp-stamp)',
-                fontWeight: 600,
-                fontSize: 11, letterSpacing: 1.5,
-                color: 'var(--color-mgp-ink-3)',
-                textTransform: 'uppercase',
-              }}>
-                Looking around you…
-              </div>
-            )}
-            {isLog && nearbyError && (
-              <div style={{
-                marginTop: 12,
-                fontFamily: 'var(--font-mgp-stamp)',
-                fontWeight: 600,
-                fontSize: 11, letterSpacing: 1.5,
-                color: 'var(--color-mgp-stamp-red)',
-                textTransform: 'uppercase',
-              }}>
-                ⚠ Couldn&rsquo;t load nearby courses
-              </div>
-            )}
+            {nearbyStatus}
           </div>
+          )}
+
+          {homeList.length > 0 && (
+            <PickList
+              title="Your home club"
+              items={homeList.map(c => ({ course: c }))}
+              onSelect={c => onSelectCourse?.(c)}
+            />
+          )}
 
           {/* Geolocation-based discovery — only visible in log mode after the
               browser returns coords AND we got at least one unplayed match. */}
-          {isLog && nearbyCourses && nearbyCourses.length > 0 && (
-            <div style={{ marginTop: 4 }}>
-              <div style={{
-                fontFamily: 'var(--font-mgp-stamp)',
-                fontWeight: 600,
-                fontSize: 11, letterSpacing: 2,
-                textTransform: 'uppercase',
-                color: 'var(--color-mgp-ink-3)',
-                padding: '4px 2px 8px',
-              }}>
-                Courses near you
-              </div>
-              <div style={{
-                background: 'var(--color-mgp-paper)',
-                border: '0.5px solid var(--color-mgp-border)',
-                borderRadius: 8,
-                overflow: 'hidden',
-              }}>
-                {nearbyCourses.map((c, i) => (
-                  <button
-                    key={c.id}
-                    onClick={() => onSelectCourse?.({
-                      id: c.id,
-                      name: c.name,
-                      club: c.club,
-                      holes: null,
-                      country: c.country,
-                      state: null,
-                      flag: c.flag,
-                    })}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '11px 14px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: i < nearbyCourses.length - 1
-                        ? '0.5px solid var(--color-mgp-border-faint)'
-                        : 'none',
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-mgp-body)',
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{
-                        fontFamily: 'var(--font-mgp-display)',
-                        fontSize: 15, fontWeight: 500,
-                        color: 'var(--color-mgp-ink)',
-                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      }}>
-                        {c.flag && <span style={{ marginRight: 5 }}>{displayFlag(c.flag, c.country)}</span>}
-                        {c.club ?? c.name}
-                      </div>
-                      {c.club && c.club !== c.name && (
-                        <div style={{
-                          fontFamily: 'var(--font-mgp-stamp)',
-                          fontWeight: 600,
-                          fontSize: 11, letterSpacing: 1.5,
-                          color: 'var(--color-mgp-ink-3)',
-                          textTransform: 'uppercase',
-                          marginTop: 2,
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        }}>
-                          {c.name}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{
-                      flexShrink: 0,
-                      fontFamily: 'var(--font-mgp-stamp)',
-                      fontSize: 11, letterSpacing: 1,
-                      color: 'var(--color-mgp-ink-2)',
-                      fontWeight: 700,
-                    }}>
-                      {c.distanceKm} km
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {isLog && nearbyList.length > 0 && (
+            <PickList
+              title="Courses near you"
+              items={nearbyList.map(c => ({
+                course: { id: c.id, name: c.name, club: c.club, holes: null, country: c.country, state: null, flag: c.flag },
+                right: `${c.distanceKm} km`,
+              }))}
+              onSelect={c => onSelectCourse?.(c)}
+            />
           )}
         </>
       )}
@@ -769,6 +715,98 @@ export default function CourseBrowser({ countries, playedIds, hiddenIds = [], mo
           </span>
         </button>
       )}
+    </div>
+  )
+}
+
+// ── Pick list (log mode empty state: home club, courses near you) ──────────
+
+function PickList({
+  title,
+  items,
+  onSelect,
+}: {
+  title: string
+  items: { course: CourseRow; right?: string }[]
+  onSelect: (course: CourseRow) => void
+}) {
+  return (
+    <div style={{ marginTop: 4 }}>
+      <div style={{
+        fontFamily: 'var(--font-mgp-stamp)',
+        fontWeight: 600,
+        fontSize: 11, letterSpacing: 2,
+        textTransform: 'uppercase',
+        color: 'var(--color-mgp-ink-3)',
+        padding: '4px 2px 8px',
+      }}>
+        {title}
+      </div>
+      <div style={{
+        background: 'var(--color-mgp-paper)',
+        border: '0.5px solid var(--color-mgp-border)',
+        borderRadius: 8,
+        overflow: 'hidden',
+      }}>
+        {items.map(({ course: c, right }, i) => (
+          <button
+            key={c.id}
+            onClick={() => onSelect(c)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              width: '100%',
+              textAlign: 'left',
+              padding: '11px 14px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: i < items.length - 1
+                ? '0.5px solid var(--color-mgp-border-faint)'
+                : 'none',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-mgp-body)',
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{
+                fontFamily: 'var(--font-mgp-display)',
+                fontSize: 15, fontWeight: 500,
+                color: 'var(--color-mgp-ink)',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>
+                {c.flag && <span style={{ marginRight: 5 }}>{displayFlag(c.flag, c.country)}</span>}
+                {c.club ?? c.name}
+              </div>
+              {c.club && c.club !== c.name && (
+                <div style={{
+                  fontFamily: 'var(--font-mgp-stamp)',
+                  fontWeight: 600,
+                  fontSize: 11, letterSpacing: 1.5,
+                  color: 'var(--color-mgp-ink-3)',
+                  textTransform: 'uppercase',
+                  marginTop: 2,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>
+                  {c.name}
+                </div>
+              )}
+            </div>
+            {right && (
+              <div style={{
+                flexShrink: 0,
+                fontFamily: 'var(--font-mgp-stamp)',
+                fontSize: 11, letterSpacing: 1,
+                color: 'var(--color-mgp-ink-2)',
+                fontWeight: 700,
+              }}>
+                {right}
+              </div>
+            )}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

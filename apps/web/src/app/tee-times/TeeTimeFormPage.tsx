@@ -6,7 +6,7 @@ import ProfileButton from '@/components/ProfileButton'
 import BackButton from '@/components/BackButton'
 import TeeTimeForm from '@/components/TeeTimeForm'
 import type { TeeTimeFormCourse, TeeTimeFormFriend, TeeTimeFormInitial } from '@/components/TeeTimeForm'
-import type { CountryOption } from '@/components/CourseBrowser'
+import type { CountryOption, CourseRow } from '@/components/CourseBrowser'
 import { computeInitials } from '@/lib/initials'
 import { getComboComponentIds } from '@/lib/combo-components'
 import { COUNTRY_NAMES, COUNTRY_FLAGS } from '@/lib/countries'
@@ -43,7 +43,7 @@ export default async function TeeTimeFormPage({
   if (editId !== undefined && !isUuid(editId)) notFound()
 
   const [profileResult, detailsResult, hiddenIds, courseCountResult, courseResult, editResult, friendshipsResult, audienceResult] = await Promise.all([
-    supabase.from('profiles').select('full_name, home_country').eq('id', user.id).single(),
+    supabase.from('profiles').select('full_name, home_country, home_club').eq('id', user.id).single(),
     supabase.from('profile_details').select('birth_year, guidelines_accepted_at').eq('user_id', user.id).maybeSingle(),
     getComboComponentIds(supabase),
     supabase.from('courses').select('id', { count: 'exact', head: true }).not('is_displayed', 'is', false),
@@ -107,6 +107,26 @@ export default async function TeeTimeFormPage({
     }
   }
 
+  // The home club's courses, offered first in the course picker. home_club is
+  // free text matched on courses.club (case-insensitive, as the club and
+  // course pages do), narrowed to the home country when one is set.
+  const homeClub = ((profileResult.data?.home_club as string | null | undefined) ?? '').trim()
+  const homeCountry = (profileResult.data?.home_country as string | null | undefined) ?? null
+  let homeCourses: CourseRow[] = []
+  if (homeClub) {
+    let q = supabase
+      .from('courses')
+      .select('id, name, club, holes, country, state, flag')
+      .ilike('club', homeClub.replace(/[\\%_]/g, m => `\\${m}`))
+      .not('is_displayed', 'is', false)
+      .order('name')
+      .limit(8)
+    if (homeCountry) q = q.eq('country', homeCountry)
+    const { data } = await q
+    const hidden = new Set(hiddenIds)
+    homeCourses = ((data ?? []) as CourseRow[]).filter(c => !hidden.has(c.id))
+  }
+
   const birthYear = (detailsResult.data?.birth_year as number | null | undefined) ?? null
   const guidelinesAccepted = !!detailsResult.data?.guidelines_accepted_at
 
@@ -165,6 +185,7 @@ export default async function TeeTimeFormPage({
           hiddenIds={hiddenIds}
           userHomeCountry={(profileResult.data?.home_country as string | undefined) ?? null}
           courseCount={(courseCountResult as { count: number | null }).count ?? 0}
+          homeCourses={homeCourses}
         />
       </div>
     </div>

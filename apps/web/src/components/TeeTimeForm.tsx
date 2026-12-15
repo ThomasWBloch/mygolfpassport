@@ -89,6 +89,7 @@ export default function TeeTimeForm({
   hiddenIds,
   userHomeCountry,
   courseCount,
+  homeCourses,
 }: {
   userId: string
   isAdult: boolean
@@ -100,6 +101,8 @@ export default function TeeTimeForm({
   hiddenIds: string[]
   userHomeCountry: string | null
   courseCount: number
+  /** Courses of the user's home club, offered first in the course picker. */
+  homeCourses: CourseRow[]
 }) {
   const router = useRouter()
   const [supabase] = useState(() => createBrowserClient(
@@ -287,6 +290,8 @@ export default function TeeTimeForm({
                 courseCount={courseCount}
                 selectLabel="Select"
                 nearbyIncludePlayed
+                homeCourses={homeCourses}
+                hideIllustration
               />
               {course && (
                 <button type="button" onClick={() => setPicking(false)} style={{
