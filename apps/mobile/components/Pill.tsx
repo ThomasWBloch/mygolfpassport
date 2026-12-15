@@ -14,17 +14,22 @@ export default function Pill({
   label,
   active,
   onPress,
+  fill = false,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
+  /** Stretch to share the row's width equally (Social's two-row grid). */
+  fill?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={{
         flexShrink: 1,
+        ...(fill ? { flex: 1, alignItems: 'center' as const } : null),
         paddingHorizontal: 12,
         paddingVertical: 8,
         borderRadius: 999,
