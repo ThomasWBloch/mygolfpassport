@@ -224,7 +224,18 @@ a:active,
   .mgp-cv-map { position: sticky; top: 24px; }
   .mgp-cv-map .mgp-cv-mapbox { height: calc(100vh - 48px) !important; max-height: 760px; }
   .mgp-hide-desktop { display: none !important; }
+
+  /* Club page: hero across, courses left, tee times + golfers right. */
+  .mgp-club { max-width: 1080px !important; padding-left: 32px !important; padding-right: 32px !important; }
+  .mgp-club-cols {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px !important;
+  }
 }
+
+.mgp-club-cols, .mgp-club-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 @media (max-width: 1023.98px) {
   .mgp-hide-mobile { display: none !important; }

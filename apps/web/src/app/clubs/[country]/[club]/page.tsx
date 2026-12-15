@@ -317,7 +317,7 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
         </div>
       </div>
 
-      <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="mgp-club" style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
         {/* Hero card — passport cover panel */}
         <div style={{
@@ -373,7 +373,10 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
 
         {/* Courses list — one section per physical location when the club
             text-name maps to multiple namesakes (Eagle Ridge in CA/FL/NJ/…).
-            Single-location clubs render exactly as before (one flat list). */}
+            Single-location clubs render exactly as before (one flat list).
+            Desktop (≥1024px): courses left, tee times and golfers right. */}
+        <div className="mgp-club-cols">
+        <div className="mgp-club-col">
         {locationGroups.map((group) => (
           <div
             key={group.key}
@@ -484,7 +487,9 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
             })}
           </div>
         ))}
+        </div>
 
+        <div className="mgp-club-col">
         {/* Open tee times — above the member/golfer sections (spec §3d).
             "Post here" pre-fills the club's first listed course. */}
         <ClubTeeTimes rows={clubTeeTimes} postCourseId={representative.id as string} />
@@ -519,6 +524,8 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
             project_clubs_table_deferred memory). The message field is where
             the user spells out what's wrong with the club. */}
         <ReportIncorrectInfoLink courseId={representative.id as string} signedIn={!!user} />
+        </div>
+        </div>
 
       </div>
     </div>
