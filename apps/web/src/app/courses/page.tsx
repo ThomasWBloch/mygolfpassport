@@ -84,7 +84,7 @@ export default async function CoursesPage({
       }}
     >
       {/* Top bar — Adventure chrome (home-icon + brand title + ProfileButton) */}
-      <div
+      <div className="mgp-topbar"
         style={{
           background: 'var(--color-mgp-cover)',
           padding: '14px 16px',

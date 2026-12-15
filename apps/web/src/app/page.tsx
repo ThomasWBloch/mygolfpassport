@@ -198,7 +198,7 @@ export default async function Home({ searchParams }: Props) {
       }}
     >
       {/* ── Top bar ──────────────────────────────────────────────────── */}
-      <div
+      <div className="mgp-topbar"
         style={{
           background: 'var(--color-mgp-cover)',
           padding: '14px 16px',

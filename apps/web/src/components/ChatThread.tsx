@@ -251,12 +251,12 @@ export default function ChatThread({ conversationId, currentUserId, otherId, oth
   const hasInput = !!input.trim()
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-mgp-cream)', ...font }}>
+    <div className="mgp-chat" style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-mgp-cream)', ...font }}>
 
       {/* Row A — cover-green brand strip. Mirrors the /messages list chrome
           so the two surfaces feel like one place. BackButton uses referrer-
           aware behaviour with /messages as the cold-load fallback. */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex',

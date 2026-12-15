@@ -129,7 +129,7 @@ function TopBar({ onBack, backHref, backLabel = '← Back', initials }: {
     fontFamily: 'var(--font-mgp-body)',
   }
   return (
-    <div style={{
+    <div className="mgp-topbar" style={{
       background: 'var(--color-mgp-cover)',
       padding: '14px 16px',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -152,7 +152,7 @@ function TopBar({ onBack, backHref, backLabel = '← Back', initials }: {
       </Link>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         {onBack ? (
-          <button onClick={onBack} style={inlineBackStyle}>{backLabel}</button>
+          <button onClick={onBack} className="mgp-back" style={inlineBackStyle}>{backLabel}</button>
         ) : (
           <BackButton fallback={backHref ?? '/'} label={backLabel} />
         )}
@@ -745,7 +745,7 @@ export default function LogForm({ prefilledCourse, editRound = null, initials, c
 
       {/* Top bar — Adventure chrome. Whole "M · My Golf Passport" lockup
           links back to home, matching the home/courses/profile chrome. */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,

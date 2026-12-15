@@ -78,7 +78,7 @@ export default async function SocialPage({
       }}
     >
       {/* Top bar — home glyph + brand title + ProfileButton */}
-      <div
+      <div className="mgp-topbar"
         style={{
           background: 'var(--color-mgp-cover)',
           padding: '14px 16px',

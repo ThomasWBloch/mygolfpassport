@@ -76,15 +76,18 @@ const isActive = (pathname: string, tab: Tab): boolean => {
   })
 }
 
-export default function BottomNav({ unreadCount = 0 }: { unreadCount?: number }) {
+/** The signed-in user, for the row at the foot of the desktop side menu. */
+export type NavUser = { name: string; initials: string; avatarUrl: string | null }
+
+export default function BottomNav({ unreadCount = 0, me = null }: { unreadCount?: number; me?: NavUser | null }) {
   return (
     <Suspense fallback={null}>
-      <BottomNavInner unreadCount={unreadCount} />
+      <BottomNavInner unreadCount={unreadCount} me={me} />
     </Suspense>
   )
 }
 
-function BottomNavInner({ unreadCount }: { unreadCount: number }) {
+function BottomNavInner({ unreadCount, me }: { unreadCount: number; me: NavUser | null }) {
   const pathname = usePathname() || '/'
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -102,13 +105,15 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
   const isChatThread = pathname.startsWith('/messages/') && pathname !== '/messages'
   const isInviteLanding = pathname.startsWith('/i/')
   const isLegalPage = pathname.startsWith('/legal/')
-  if (ROUTES_WITHOUT_NAV.has(pathname) || isInviteLanding || isChatThread || isLegalPage) return null
+  if (ROUTES_WITHOUT_NAV.has(pathname) || isInviteLanding || isLegalPage) return null
 
   // Earlier we hid the tab-bar on /log?course= (the rating form) to avoid
   // competition with the in-page submit. That also stripped the nav from
   // the success screen, leaving no way out except browser-back. Now the
   // bar stays on across the whole /log flow.
-  const hideTabBar = false
+  // Chat threads keep the whole phone screen for the conversation and its
+  // input, so no bottom bar there; on desktop they get the side menu.
+  const hideTabBar = isChatThread
 
   const addActions: AddAction[] = [
     {
@@ -132,6 +137,7 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
       <SideNav
         pathname={pathname}
         unreadCount={unreadCount}
+        me={me}
         addOpen={addOpen === 'side'}
         onAdd={() => setAddOpen(o => (o === 'side' ? false : 'side'))}
       />
@@ -354,11 +360,13 @@ function AddButton({ open, onClick }: { open: boolean; onClick: () => void }) {
 function SideNav({
   pathname,
   unreadCount,
+  me,
   addOpen,
   onAdd,
 }: {
   pathname: string
   unreadCount: number
+  me: NavUser | null
   addOpen: boolean
   onAdd: () => void
 }) {
@@ -435,6 +443,24 @@ function SideNav({
           </Link>
         )
       })}
+
+      {me && (
+        <Link
+          href="/you"
+          className="mgp-side-me"
+          aria-label={`${me.name}, your profile`}
+        >
+          <span aria-hidden className="mgp-side-me-avatar">
+            {me.avatarUrl
+              ? <img src={me.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              : me.initials}
+          </span>
+          <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span className="mgp-side-me-name">{me.name}</span>
+            <span className="mgp-side-me-sub">View profile</span>
+          </span>
+        </Link>
+      )}
     </nav>
   )
 }

@@ -334,7 +334,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     <div style={{ minHeight: '100vh', background: 'var(--color-mgp-cream)', ...font }}>
 
       {/* Top bar — Adventure tokens */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',

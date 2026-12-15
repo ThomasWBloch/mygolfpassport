@@ -144,7 +144,7 @@ export default async function TeeTimeFormPage({
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-mgp-cream)', fontFamily: 'var(--font-mgp-body)' }}>
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex',

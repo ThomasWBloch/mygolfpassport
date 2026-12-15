@@ -291,7 +291,7 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
     }}>
 
       {/* Top bar — Adventure chrome */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',

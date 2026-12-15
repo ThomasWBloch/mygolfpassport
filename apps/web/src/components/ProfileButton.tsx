@@ -4,6 +4,7 @@ export default function ProfileButton({ initials, avatarUrl }: { initials: strin
   return (
     <Link
       href="/you"
+      className="mgp-profile-btn"
       style={{
         width: 34, height: 34, borderRadius: '50%',
         background: avatarUrl ? 'transparent' : 'rgba(255,255,255,0.2)',

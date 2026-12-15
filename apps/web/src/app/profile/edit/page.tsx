@@ -53,7 +53,7 @@ export default async function ProfileEditPage() {
     }}>
 
       {/* Top bar — Adventure chrome with "← Profile" back link */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex',

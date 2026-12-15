@@ -70,7 +70,7 @@ export default async function YouPage({
     >
       {/* Top bar — home glyph + brand title + ProfileButton. Matches the
           chrome that /courses, /social, /bucket-list landed in f710c23. */}
-      <div
+      <div className="mgp-topbar"
         style={{
           background: 'var(--color-mgp-cover)',
           padding: '14px 16px',

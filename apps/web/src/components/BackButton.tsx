@@ -62,6 +62,7 @@ export default function BackButton({
     <Link
       href={fallback}
       onClick={onClick}
+      className="mgp-back"
       aria-label={ariaLabel ?? label}
       style={{ ...baseStyle, ...style }}
     >

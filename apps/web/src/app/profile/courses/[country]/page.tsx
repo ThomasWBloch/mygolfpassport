@@ -149,7 +149,7 @@ export default async function CountryCoursesPage({ params }: { params: Promise<{
     }}>
 
       {/* Top bar — Adventure chrome, mirrors /messages and friends list */}
-      <div style={{
+      <div className="mgp-topbar" style={{
         background: 'var(--color-mgp-cover)',
         padding: '14px 16px',
         display: 'flex',
