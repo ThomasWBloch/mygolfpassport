@@ -192,18 +192,6 @@ export default async function InvitePage({
               Sign in
             </Link>
           </div>
-
-          <div
-            style={{
-              textAlign: 'center',
-              fontSize: 11,
-              color: 'var(--color-mgp-ink-3)',
-              marginTop: 16,
-              letterSpacing: 0.5,
-            }}
-          >
-            No ads · No tracking
-          </div>
         </div>
       </div>
     </div>

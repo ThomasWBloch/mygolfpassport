@@ -310,11 +310,6 @@ export default function SignupPage() {
           Already have one? <Link href="/signin">Sign in →</Link>
         </div>
       </div>
-
-      <div className="auth-trust">
-        <span className="check">No ads</span>
-        <span className="check">No tracking</span>
-      </div>
     </div>
   )
 }

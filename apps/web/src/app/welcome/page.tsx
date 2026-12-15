@@ -80,10 +80,6 @@ export default async function WelcomePage() {
             <Link href="/beta" className="wh-btn wh-btn-gold">Join the beta →</Link>
             <Link href="/signin" className="wh-btn wh-btn-ghost">Sign in</Link>
           </div>
-          <div className="wh-trust">
-            <span>No ads</span>
-            <span>No tracking</span>
-          </div>
 
           <div className="wh-hero-art">
             <div className="hero-passport">
@@ -476,12 +472,6 @@ const WELCOME_CSS = `
 .wh-btn-ghost { background: transparent; color: var(--color-mgp-cover); border: 1px solid var(--color-mgp-border-strong); }
 .wh-btn-ghost:hover { background: var(--color-mgp-paper); }
 
-.wh-trust {
-  margin-top: 22px; font-family: var(--font-mgp-stamp); font-size: 10px;
-  letter-spacing: 1.5px; color: var(--color-mgp-ink-3); text-transform: uppercase;
-  display: flex; gap: 14px; flex-wrap: wrap;
-}
-.wh-trust span::before { content: '✓ '; color: var(--color-mgp-gold-dark); margin-right: 2px; }
 
 /* Hero passport */
 .wh-hero-art { margin-top: 36px; display: flex; justify-content: center; position: relative; }

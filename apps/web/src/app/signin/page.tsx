@@ -188,11 +188,6 @@ function SigninForm() {
           No passport yet? <Link href="/signup">Get one →</Link>
         </div>
       </div>
-
-      <div className="auth-trust">
-        <span className="check">No ads</span>
-        <span className="check">No tracking</span>
-      </div>
     </div>
   )
 }
