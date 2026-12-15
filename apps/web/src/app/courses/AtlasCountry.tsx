@@ -4,6 +4,7 @@ import type { CountryOption } from '@/components/CourseBrowser'
 import AtlasCountryListView from './AtlasCountryListView'
 import type { CountryCourse } from './AtlasCountryListView'
 import AtlasCountryMapView from './AtlasCountryMapView'
+import DesktopOnly from '@/components/DesktopOnly'
 import type { AtlasCourseMarker } from '@/components/CountryClusterMap'
 import { CONTINENT_LABELS, type ContinentKey } from '@/lib/continents'
 
@@ -83,7 +84,7 @@ export default function AtlasCountry({
   const headlineSub = stateScope ? country : null
 
   return (
-    <div style={{ padding: '20px 16px 48px', maxWidth: 768, margin: '0 auto' }}>
+    <div className="mgp-frame-col mgp-frame-wide" style={{ padding: '20px 16px 48px', maxWidth: 768, margin: '0 auto' }}>
       <Link
         href={backHref}
         style={{
@@ -175,6 +176,7 @@ export default function AtlasCountry({
           local to this section so it doesn't compete visually with the
           page-level Atlas/My Map toggle in the chrome. */}
       <div
+        className="mgp-hide-desktop"
         style={{
           marginTop: 20,
           marginBottom: 12,
@@ -225,27 +227,35 @@ export default function AtlasCountry({
         })}
       </div>
 
-      {viewMode === 'map' ? (
-        mapCourses.length === 0 ? (
-          <div
-            style={{
-              background: 'var(--color-mgp-paper)',
-              border: '0.5px solid var(--color-mgp-border)',
-              borderRadius: 12,
-              padding: '32px 16px',
-              textAlign: 'center',
-              color: 'var(--color-mgp-ink-2)',
-              fontSize: 14,
-            }}
-          >
-            No courses with coordinates in {country} yet.
-          </div>
+      {/* Phone: the toggle picks one. Desktop (≥1024px): list left, map
+          right and sticky, no toggle. DesktopOnly keeps the map off phones
+          in list mode so they don't load Leaflet for a hidden map. */}
+      <div className={mapCourses.length > 0 ? 'mgp-cv-split' : undefined}>
+        <div className={viewMode === 'map' ? 'mgp-hide-mobile' : undefined} style={{ minWidth: 0 }}>
+          <AtlasCountryListView courses={listCourses} />
+        </div>
+        {mapCourses.length === 0 ? (
+          viewMode === 'map' && (
+            <div
+              style={{
+                background: 'var(--color-mgp-paper)',
+                border: '0.5px solid var(--color-mgp-border)',
+                borderRadius: 12,
+                padding: '32px 16px',
+                textAlign: 'center',
+                color: 'var(--color-mgp-ink-2)',
+                fontSize: 14,
+              }}
+            >
+              No courses with coordinates in {country} yet.
+            </div>
+          )
         ) : (
-          <AtlasCountryMapView courses={mapCourses} />
-        )
-      ) : (
-        <AtlasCountryListView courses={listCourses} />
-      )}
+          <DesktopOnly always={viewMode === 'map'} className="mgp-cv-map">
+            <AtlasCountryMapView courses={mapCourses} />
+          </DesktopOnly>
+        )}
+      </div>
     </div>
   )
 }

@@ -57,7 +57,7 @@ export default function AtlasContinent({
   const restrictedCountries = countriesInContinent.map((c) => c.country)
 
   return (
-    <div style={{ padding: '20px 16px 48px', maxWidth: 768, margin: '0 auto' }}>
+    <div className="mgp-frame-col" style={{ padding: '20px 16px 48px', maxWidth: 768, margin: '0 auto' }}>
       <Link
         href="/courses"
         style={{

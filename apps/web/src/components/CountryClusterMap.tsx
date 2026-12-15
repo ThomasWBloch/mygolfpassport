@@ -243,6 +243,7 @@ interface Props {
 export default function CountryClusterMap({ courses }: Props) {
   return (
     <div
+      className="mgp-cv-mapbox"
       style={{
         position: 'relative',
         borderRadius: 16,

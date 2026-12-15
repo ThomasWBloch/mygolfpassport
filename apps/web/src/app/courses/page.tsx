@@ -140,7 +140,7 @@ export default async function CoursesPage({
       </div>
 
       {/* Subtabs row */}
-      <div style={{ maxWidth: 768, margin: '0 auto', padding: '16px 14px 0' }}>
+      <div className="mgp-frame-col" style={{ maxWidth: 768, margin: '0 auto', padding: '16px 14px 0' }}>
         <SubTabs
           options={[
             { value: 'atlas', label: 'Course Atlas' },
