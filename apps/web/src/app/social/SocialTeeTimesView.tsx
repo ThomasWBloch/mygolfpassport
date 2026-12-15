@@ -62,7 +62,7 @@ export default async function SocialTeeTimesView() {
     : null
 
   return (
-    <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px' }}>
+    <div className="mgp-social-col mgp-social-wide" style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px' }}>
       <TeeTimesClient
         userId={user.id}
         isAdult={isAdultBirthYear(birthYear)}

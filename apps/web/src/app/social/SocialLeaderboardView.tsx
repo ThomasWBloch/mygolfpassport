@@ -149,7 +149,7 @@ export default async function SocialLeaderboardView() {
   })
 
   return (
-    <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="mgp-social-col" style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <LeaderboardTabs
         users={users}
         currentUserId={user.id}

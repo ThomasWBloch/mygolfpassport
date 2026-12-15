@@ -105,7 +105,7 @@ function PinLayer({ pins }: { pins: TeeTimeMapPin[] }) {
 
 export default function TeeTimesMap({ pins }: { pins: TeeTimeMapPin[] }) {
   return (
-    <div style={{
+    <div className="mgp-tt-mapbox" style={{
       position: 'relative',
       borderRadius: 8,
       overflow: 'hidden',

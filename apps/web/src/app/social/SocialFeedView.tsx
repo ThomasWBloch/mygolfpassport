@@ -50,7 +50,7 @@ export default async function SocialFeedView({ before }: Props) {
   })
 
   return (
-    <div style={{ maxWidth: 768, margin: '0 auto', paddingBottom: 48 }}>
+    <div className="mgp-social-col" style={{ maxWidth: 768, margin: '0 auto', paddingBottom: 48 }}>
       <FriendsActivitySection items={items} hasFriends={hasFriends} />
     </div>
   )

@@ -483,8 +483,16 @@ export default function TeeTimesClient({
         )
       })}
 
-      {!loadError && mapPins.length > 0 && <TeeTimesMapView pins={mapPins} />}
+      {/* Desktop (CSS, ≥1024px): map left and sticky, list right. Below
+          that the split is a plain column, same order as before. */}
+      <div className={!loadError && mapPins.length > 0 ? 'mgp-tt-split' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {!loadError && mapPins.length > 0 && (
+        <div className="mgp-tt-map">
+          <TeeTimesMapView pins={mapPins} />
+        </div>
+      )}
 
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
       {!loading && !loadError && others.length > 0 && (
         <span style={eyebrow}>
           {others.length} open tee {others.length === 1 ? 'time' : 'times'} · {effectiveSort === 'near' ? 'nearest first' : 'soonest first'}
@@ -680,6 +688,8 @@ export default function TeeTimesClient({
       <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--color-mgp-ink-3)' }}>
         Posts disappear automatically after the tee time.
       </p>
+      </div>
+      </div>
 
       {reporting && (
         <ReportDialog
