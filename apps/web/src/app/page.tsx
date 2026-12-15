@@ -255,7 +255,10 @@ export default async function Home({ searchParams }: Props) {
       </div>
 
       {/* Desktop: the page has no width of its own, so cap it at 768px. */}
-      <div className="mgp-desk-col">
+      {/* Desktop (≥1024px): passport and your own stamps left, friends'
+          activity right. Phones: one column, same order. */}
+      <div className="mgp-home">
+      <div className="mgp-home-col">
       {/* ── Greeting ─────────────────────────────────────────────────── */}
       <div style={{ padding: '16px 16px 0' }}>
         <div
@@ -291,11 +294,14 @@ export default async function Home({ searchParams }: Props) {
 
       {/* ── Recently logged (own activity) ───────────────────────────── */}
       <RecentlyLoggedSection stamps={ownRecentStamps} viewerId={user.id} />
+      </div>
 
+      <div className="mgp-home-col">
       {/* ── Friends' activity (preview of feed) ──────────────────────── */}
       <FriendsActivitySection items={items} hasFriends={hasFriends} />
 
       <div style={{ height: 24 }} />
+      </div>
       </div>
     </div>
   )
