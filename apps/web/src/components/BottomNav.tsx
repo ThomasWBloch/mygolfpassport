@@ -88,7 +88,9 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
   const pathname = usePathname() || '/'
   const searchParams = useSearchParams()
   const router = useRouter()
-  const [addOpen, setAddOpen] = useState(false)
+  // Which button opened the Add menu decides where it shows: rising from
+  // the bottom bar (phones) or beside the side menu's Add button (desktop).
+  const [addOpen, setAddOpen] = useState<false | 'bar' | 'side'>(false)
 
   useEffect(() => {
     if (!addOpen) return
@@ -127,9 +129,16 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
 
   return (
     <>
+      <SideNav
+        pathname={pathname}
+        unreadCount={unreadCount}
+        addOpen={addOpen === 'side'}
+        onAdd={() => setAddOpen(o => (o === 'side' ? false : 'side'))}
+      />
       {!hideTabBar && (
         <nav
           aria-label="Primary"
+          className="mgp-bottom-nav"
           style={{
             position: 'fixed',
             bottom: 0,
@@ -155,12 +164,19 @@ function BottomNavInner({ unreadCount }: { unreadCount: number }) {
                 active={isActive(pathname, t)}
                 showUnreadDot={t.label === 'Social' && unreadCount > 0}
               />
-              {i === 0 && <AddButton open={addOpen} onClick={() => setAddOpen(o => !o)} />}
+              {i === 0 && <AddButton open={addOpen === 'bar'} onClick={() => setAddOpen(o => (o === 'bar' ? false : 'bar'))} />}
             </Fragment>
           ))}
         </nav>
       )}
-      {addOpen && <AddMenu actions={addActions} onChoose={choose} onClose={() => setAddOpen(false)} />}
+      {addOpen && (
+        <AddMenu
+          actions={addActions}
+          placement={addOpen}
+          onChoose={choose}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
     </>
   )
 }
@@ -171,16 +187,31 @@ type AddAction = {
   href: () => string
 }
 
-/** Sheet that rises from the tab bar, inside the same 430px column. */
+/**
+ * The Add menu. placement 'bar': a sheet rising from the tab bar, inside the
+ * same 430px column. placement 'side': a box beside the side menu's Add
+ * button (desktop).
+ */
 function AddMenu({
   actions,
+  placement,
   onChoose,
   onClose,
 }: {
   actions: AddAction[]
+  placement: 'bar' | 'side'
   onChoose: (a: AddAction) => void
   onClose: () => void
 }) {
+  const position: React.CSSProperties = placement === 'side'
+    ? { top: 84, left: 196, width: 340 }
+    : {
+        bottom: 'calc(72px + env(safe-area-inset-bottom, 0px) + 10px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'calc(100% - 24px)',
+        maxWidth: 406,
+      }
   return (
     <>
       <div
@@ -194,11 +225,7 @@ function AddMenu({
         aria-label="Add"
         style={{
           position: 'fixed',
-          bottom: 'calc(72px + env(safe-area-inset-bottom, 0px) + 10px)',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 'calc(100% - 24px)',
-          maxWidth: 406,
+          ...position,
           background: 'var(--color-mgp-cream)',
           border: '1px solid var(--color-mgp-border)',
           borderRadius: 18,
@@ -315,6 +342,100 @@ function AddButton({ open, onClick }: { open: boolean; onClick: () => void }) {
       </span>
       <span style={{ marginTop: 4 }}>Add</span>
     </button>
+  )
+}
+
+/**
+ * Desktop side menu (≥1024px; hidden below by .mgp-side-nav in globals.css,
+ * where the bottom bar takes over). Same tabs and Add menu as the bar. Its
+ * presence on the page is also what widens the app shell — see DESKTOP
+ * SHELL in globals.css.
+ */
+function SideNav({
+  pathname,
+  unreadCount,
+  addOpen,
+  onAdd,
+}: {
+  pathname: string
+  unreadCount: number
+  addOpen: boolean
+  onAdd: () => void
+}) {
+  return (
+    <nav aria-label="Primary" className="mgp-side-nav">
+      <Link
+        href="/"
+        aria-label="My Golf Passport, home"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '0 8px 22px', textDecoration: 'none',
+        }}
+      >
+        <span aria-hidden style={{
+          width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+          border: '1.5px solid var(--color-mgp-gold)',
+          color: 'var(--color-mgp-gold)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: 'var(--font-mgp-display)', fontSize: 18, fontWeight: 600,
+        }}>
+          M
+        </span>
+        <span style={{
+          fontFamily: 'var(--font-mgp-display)', fontSize: 21, fontWeight: 600,
+          color: 'var(--color-mgp-ink-inv)', lineHeight: 1.05,
+        }}>
+          My Golf<br />Passport
+        </span>
+      </Link>
+
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={addOpen}
+        aria-controls="add-menu"
+        onClick={onAdd}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 12,
+          minHeight: 48, padding: '0 16px', marginBottom: 14,
+          border: 'none', borderRadius: 24, cursor: 'pointer',
+          background:
+            'linear-gradient(180deg, var(--color-mgp-gold-light) 0%, var(--color-mgp-gold) 60%, var(--color-mgp-gold-dark) 100%)',
+          color: 'var(--color-mgp-cover-ink)',
+          fontFamily: 'var(--font-mgp-stamp)', fontSize: 13, fontWeight: 700,
+          letterSpacing: 1.5, textTransform: 'uppercase',
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+          <path d="M12 4 V20 M4 12 H20" stroke="currentColor" strokeWidth={4} strokeLinecap="round" />
+        </svg>
+        Add
+      </button>
+
+      {TABS.map(t => {
+        const active = isActive(pathname, t)
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            className="mgp-side-link"
+            aria-current={active ? 'page' : undefined}
+          >
+            <t.Icon color="currentColor" />
+            {t.label}
+            {t.label === 'Social' && unreadCount > 0 && (
+              <span
+                aria-label="Unread messages"
+                style={{
+                  marginLeft: 'auto', width: 10, height: 10, borderRadius: 5,
+                  background: '#d92626',
+                }}
+              />
+            )}
+          </Link>
+        )
+      })}
+    </nav>
   )
 }
 

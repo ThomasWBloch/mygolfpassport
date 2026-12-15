@@ -82,7 +82,7 @@ export default async function ProfileEditPage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 768, margin: '0 auto', padding: '20px 16px 48px' }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '20px 16px 48px' }}>
 
         {/* Atlas-style eyebrow + display title */}
         <div style={{

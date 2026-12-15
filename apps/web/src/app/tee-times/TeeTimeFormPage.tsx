@@ -153,7 +153,7 @@ export default async function TeeTimeFormPage({
         </div>
       </div>
 
-      <div style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px 64px' }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '24px 16px 64px' }}>
         <TeeTimeForm
           userId={user.id}
           isAdult={isAdultBirthYear(birthYear)}

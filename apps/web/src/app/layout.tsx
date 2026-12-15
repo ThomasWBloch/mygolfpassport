@@ -53,15 +53,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${cormorant.variable}`}
     >
       <body style={{ margin: 0, padding: 0 }}>
-        <div
-          className="mgp-app-shell mgp-bottom-nav-safe"
-          style={{
-            maxWidth: 430,
-            margin: '0 auto',
-            minHeight: '100vh',
-            position: 'relative',
-          }}
-        >
+        {/* Width lives in globals.css (APP SHELL): a 430px phone column, and
+            from 1024px next to the side menu when BottomNav renders one. */}
+        <div className="mgp-app-shell mgp-bottom-nav-safe">
           {children}
         </div>
         <BottomNavShell />

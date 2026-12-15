@@ -40,6 +40,8 @@ export default function CourseStickyLogCta({ courseId, played }: Props) {
   return (
     <Link
       href={`/log?course=${courseId}`}
+      // Desktop: centred on the content area beside the side menu.
+      className="mgp-desk-float"
       style={{
         position: 'fixed',
         // BottomNav is 64px + safe-area; pad another 16px above it.

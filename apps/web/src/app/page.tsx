@@ -254,6 +254,8 @@ export default async function Home({ searchParams }: Props) {
         </div>
       </div>
 
+      {/* Desktop: the page has no width of its own, so cap it at 768px. */}
+      <div className="mgp-desk-col">
       {/* ── Greeting ─────────────────────────────────────────────────── */}
       <div style={{ padding: '16px 16px 0' }}>
         <div
@@ -294,6 +296,7 @@ export default async function Home({ searchParams }: Props) {
       <FriendsActivitySection items={items} hasFriends={hasFriends} />
 
       <div style={{ height: 24 }} />
+      </div>
     </div>
   )
 }

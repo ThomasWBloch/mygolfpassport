@@ -130,16 +130,19 @@ export default async function LogPage({
   const initials = computeInitials(fullName, user?.email)
   const userHomeCountry = (profileResult.data?.home_country as string | undefined) ?? null
 
+  // Desktop: the log flow is a form, so it stays a 560px column.
   return (
-    <LogForm
-      prefilledCourse={courseResult.data as PrefilledCourse | null}
-      editRound={editRound}
-      initials={initials}
-      countries={countries}
-      hiddenIds={hiddenIds}
-      userHomeCountry={userHomeCountry}
-      courseCount={courseCount}
-      playedIds={playedIds}
-    />
+    <div className="mgp-desk-form">
+      <LogForm
+        prefilledCourse={courseResult.data as PrefilledCourse | null}
+        editRound={editRound}
+        initials={initials}
+        countries={countries}
+        hiddenIds={hiddenIds}
+        userHomeCountry={userHomeCountry}
+        courseCount={courseCount}
+        playedIds={playedIds}
+      />
+    </div>
   )
 }
