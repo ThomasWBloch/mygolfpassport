@@ -137,11 +137,12 @@ export default async function SocialPage({
       <div style={{ maxWidth: 768, margin: '0 auto', padding: '16px 14px 0' }}>
         <SubTabs
           options={[
+            // Same order as the mobile app: Tee times second so it's seen.
             { value: 'feed', label: 'Feed' },
-            { value: 'friends', label: 'Friends' },
-            { value: 'leaderboard', label: 'Leaderboard' },
-            { value: 'messages', label: 'Messages', dot: (unreadCount ?? 0) > 0 },
             { value: 'teetimes', label: 'Tee times' },
+            { value: 'friends', label: 'Friends' },
+            { value: 'messages', label: 'Messages', dot: (unreadCount ?? 0) > 0 },
+            { value: 'leaderboard', label: 'Leaderboard' },
           ]}
           active={tab}
           getHref={(v) => (v === 'feed' ? '/social' : `/social?tab=${v}`)}
