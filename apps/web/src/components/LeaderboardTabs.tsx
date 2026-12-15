@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import UserAvatar from '@/components/UserAvatar'
+import RankMedal from '@/components/RankMedal'
 import { buildClubHref } from '@/lib/links'
 
 export interface LeaderboardUser {
@@ -39,12 +40,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'world',     label: 'World' },
 ]
 
-function getMedal(rank: number): string {
-  if (rank === 1) return '\u{1F947}'
-  if (rank === 2) return '\u{1F948}'
-  if (rank === 3) return '\u{1F949}'
-  return ''
-}
 
 // ── Empty-state card — paper bg with stamp-uppercase prose ──────────────────
 function EmptyCard({ children }: { children: React.ReactNode }) {
@@ -382,7 +377,7 @@ export default function LeaderboardTabs({ users: initialUsers, currentUserId, ha
 
           {filtered.map((u, i) => {
             const rank = i + 1
-            const medal = getMedal(rank)
+            const medal = rank <= 3
             const isMe = u.userId === currentUserId
             // Decide whether the row gets a 2nd line for the action button.
             // 'pending_received' without a friendshipId can't be acted on
@@ -416,14 +411,15 @@ export default function LeaderboardTabs({ users: initialUsers, currentUserId, ha
                 }}>
                   {/* Rank */}
                   <div style={{
-                    width: 28, textAlign: 'center', flexShrink: 0,
-                    fontFamily: medal ? 'inherit' : 'var(--font-mgp-stamp)',
-                    fontSize: medal ? 18 : 11,
+                    width: 30, textAlign: 'center', flexShrink: 0,
+                    display: 'flex', justifyContent: 'center',
+                    fontFamily: 'var(--font-mgp-stamp)',
+                    fontSize: 11,
                     fontWeight: 700,
-                    letterSpacing: medal ? 0 : 1,
-                    color: medal ? undefined : 'var(--color-mgp-ink-3)',
+                    letterSpacing: 1,
+                    color: 'var(--color-mgp-ink-3)',
                   }}>
-                    {medal || `#${rank}`}
+                    {medal ? <RankMedal rank={rank} /> : `#${rank}`}
                   </div>
 
                   {/* Avatar */}

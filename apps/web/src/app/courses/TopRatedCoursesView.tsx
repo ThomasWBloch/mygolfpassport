@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import TopRatedCountryFilter from '@/components/TopRatedCountryFilter'
+import RankMedal from '@/components/RankMedal'
 
 /**
  * TopRatedCoursesView — the "Top Rated" subtab on /courses. Courses with at
@@ -14,8 +15,6 @@ import TopRatedCountryFilter from '@/components/TopRatedCountryFilter'
  */
 
 const MIN_RATINGS = 5
-
-const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 export default async function TopRatedCoursesView({ country }: { country: string | null }) {
   const cookieStore = await cookies()
@@ -100,9 +99,9 @@ export default async function TopRatedCoursesView({ country }: { country: string
                   color: 'inherit',
                 }}
               >
-                <div style={{ width: 28, textAlign: 'center', flexShrink: 0 }}>
-                  {MEDALS[rank] ? (
-                    <span style={{ fontSize: 16 }}>{MEDALS[rank]}</span>
+                <div style={{ width: 28, textAlign: 'center', flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
+                  {rank <= 3 ? (
+                    <RankMedal rank={rank} />
                   ) : (
                     <span style={{ color: 'var(--color-mgp-ink-3)', fontFamily: 'var(--font-mgp-stamp)', fontSize: 13 }}>
                       {rank}
