@@ -129,18 +129,7 @@ interface ClubResult {
   flag: string | null
 }
 
-// Subdivision flag emojis (England, Scotland, Wales) render as black squares
-// on Windows because the OS doesn't support them. Use text codes as fallback.
-const SUBDIVISION_FLAG_FALLBACK: Record<string, string> = {
-  England: 'ENG',
-  Scotland: 'SCO',
-  Wales: 'WAL',
-}
-
 function displayFlag(flag: string | null, country: string | null): string | null {
-  if (country && country in SUBDIVISION_FLAG_FALLBACK) {
-    return SUBDIVISION_FLAG_FALLBACK[country]
-  }
   return flag
 }
 

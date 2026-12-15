@@ -17,16 +17,7 @@ import { CONTINENT_LABELS, type ContinentKey } from '@/lib/continents'
  * is the cheaper render on slow mobile connections.
  */
 
-const SUBDIVISION_FLAG_FALLBACK: Record<string, string> = {
-  England: 'ENG',
-  Scotland: 'SCO',
-  Wales: 'WAL',
-}
-
 function displayFlag(flag: string | null, country: string): string {
-  if (country in SUBDIVISION_FLAG_FALLBACK) {
-    return SUBDIVISION_FLAG_FALLBACK[country]
-  }
   return flag ?? '🌍'
 }
 

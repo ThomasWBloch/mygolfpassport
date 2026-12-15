@@ -13,18 +13,7 @@ import { CONTINENT_LABELS, type ContinentKey } from '@/lib/continents'
  * countries dim to 0.65 so the played footprint stands out at a glance.
  */
 
-// Subdivision flag emojis (England/Scotland/Wales) render as black boxes
-// on Windows; the rest of the app uses the same text fallback.
-const SUBDIVISION_FLAG_FALLBACK: Record<string, string> = {
-  England: 'ENG',
-  Scotland: 'SCO',
-  Wales: 'WAL',
-}
-
 function displayFlag(flag: string | null, country: string | null): string {
-  if (country && country in SUBDIVISION_FLAG_FALLBACK) {
-    return SUBDIVISION_FLAG_FALLBACK[country]
-  }
   return flag ?? '🌍'
 }
 
