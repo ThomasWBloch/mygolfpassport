@@ -8,6 +8,7 @@ import { colors } from '@mygolfpassport/shared';
 import Avatar from '@/components/Avatar';
 import BlockConfirmSheet from '@/components/BlockConfirmSheet';
 import ReportSheet from '@/components/ReportSheet';
+import TeeTimeComments from '@/components/TeeTimeComments';
 import { useAuth } from '@/lib/auth-context';
 import { isGenericCourseName } from '@/lib/course-display';
 import { bodyFont, displayFont } from '@/lib/fonts';
@@ -335,6 +336,7 @@ export default function TeeTimesSubtab() {
                 />
                 <ActionButton label="Delete" danger disabled={busy} onPress={() => confirmDelete(t)} />
               </View>
+              <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
             </View>
           );
         })}
@@ -505,6 +507,7 @@ export default function TeeTimesSubtab() {
                 </Pressable>
               </View>
               {messageError?.id === t.id && <Text style={errorText}>{messageError.text}</Text>}
+              <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
             </View>
           );
         })}

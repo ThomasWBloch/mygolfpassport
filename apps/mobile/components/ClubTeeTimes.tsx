@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@mygolfpassport/shared';
 
+import TeeTimeComments from '@/components/TeeTimeComments';
 import { bodyFont, displayFont } from '@/lib/fonts';
 import { findOrCreateConversation } from '@/lib/messages';
 import {
@@ -210,6 +211,7 @@ export default function ClubTeeTimes({
             {messageError === t.id && (
               <Text style={{ fontFamily: bodyFont.regular, fontSize: 13, color: colors.state.danger }}>Could not open a conversation.</Text>
             )}
+            <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
           </View>
         );
       })}

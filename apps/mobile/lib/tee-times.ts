@@ -321,9 +321,61 @@ export function isRateLimitError(err: unknown): boolean {
   return msg.includes('tee_time_rate_limit');
 }
 
+// ── Comments (supabase/migrations/20261216100000_tee_time_comments.sql) ──
+// RLS: whoever can see the post reads and writes; author or host deletes;
+// blocked / reported comments are hidden. Same queries as web's
+// TeeTimeComments.
+
+export const TEE_TIME_COMMENT_MAX = 500;
+
+export type TeeTimeComment = {
+  id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  author: { full_name: string | null; avatar_url: string | null } | null;
+};
+
+export async function fetchTeeTimeComments(teeTimeId: string): Promise<TeeTimeComment[]> {
+  const { data, error } = await supabase
+    .from('tee_time_comments')
+    .select('id, author_id, body, created_at, author:profiles!tee_time_comments_author_id_fkey(full_name, avatar_url)')
+    .eq('tee_time_id', teeTimeId)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []) as unknown as TeeTimeComment[];
+}
+
+export async function postTeeTimeComment(teeTimeId: string, authorId: string, body: string): Promise<void> {
+  const { error } = await supabase
+    .from('tee_time_comments')
+    .insert({ tee_time_id: teeTimeId, author_id: authorId, body });
+  if (error) throw error;
+}
+
+export async function deleteTeeTimeComment(id: string): Promise<void> {
+  const { error } = await supabase.from('tee_time_comments').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export function isCommentRateLimitError(err: unknown): boolean {
+  const msg = err && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : '';
+  return msg.includes('tee_time_comment_rate_limit');
+}
+
+export function shortAgo(iso: string): string {
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'now';
+  if (min < 60) return `${min} min`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} h`;
+  return `${Math.floor(hr / 24)} d`;
+}
+
 // ── Reports + blocks (§3e/§4f) ──────────────────────────────────────────
 
-export type ReportTarget = 'tee_time' | 'user' | 'message';
+export type ReportTarget = 'tee_time' | 'user' | 'message' | 'tee_time_comment';
 export type ReportReason = 'spam' | 'offensive' | 'harassment' | 'unsafe' | 'other';
 
 export async function reportContent(params: {

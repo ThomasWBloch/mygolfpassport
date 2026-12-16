@@ -25,6 +25,7 @@ const TITLES: Record<ReportTarget, string> = {
   tee_time: 'Report post',
   user: 'Report user',
   message: 'Report message',
+  tee_time_comment: 'Report comment',
 };
 
 const MAX_DETAILS = 500;
