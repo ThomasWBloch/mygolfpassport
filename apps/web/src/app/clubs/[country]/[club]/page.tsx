@@ -492,7 +492,7 @@ export default async function ClubPage({ params }: { params: Promise<{ country: 
         <div className="mgp-club-col">
         {/* Open tee times — above the member/golfer sections (spec §3d).
             "Post here" pre-fills the club's first listed course. */}
-        <ClubTeeTimes rows={clubTeeTimes} postCourseId={representative.id as string} />
+        <ClubTeeTimes rows={clubTeeTimes} postCourseId={representative.id as string} userId={user!.id} />
 
         {/* Social accordions — pass Adventure tokens */}
         <GolfersListAccordion

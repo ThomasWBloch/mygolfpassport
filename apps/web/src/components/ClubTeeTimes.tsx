@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import MessageHostButton from '@/components/MessageHostButton'
+import TeeTimeComments from '@/components/TeeTimeComments'
 import {
   type TeeTimeRow,
   firstName, formatTeeDate, formatTeeTime, teeDateStamp,
@@ -14,9 +15,11 @@ import {
 export default function ClubTeeTimes({
   rows,
   postCourseId,
+  userId,
 }: {
   rows: TeeTimeRow[]
   postCourseId: string
+  userId: string
 }) {
   // The RPC also returns the viewer's own closed posts; the club page only
   // lists open ones.
@@ -133,6 +136,7 @@ export default function ClubTeeTimes({
               </p>
             )}
             {!t.is_own && <MessageHostButton hostId={t.host_id} firstName={firstName(t.host_name)} />}
+            <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
           </div>
         )
       })}

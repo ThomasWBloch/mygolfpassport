@@ -7,6 +7,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import ReportDialog from '@/components/ReportDialog'
 import BlockConfirmDialog from '@/components/BlockConfirmDialog'
 import TeeTimesMapView from '@/components/TeeTimesMapView'
+import TeeTimeComments from '@/components/TeeTimeComments'
 import type { TeeTimeMapPin } from '@/components/TeeTimesMap'
 import { isGenericCourseName } from '@/lib/course-display'
 import {
@@ -479,6 +480,9 @@ export default function TeeTimesClient({
                 </>
               )}
             </div>
+            <div style={{ flex: '1 1 100%', minWidth: 0 }}>
+              <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
+            </div>
           </article>
         )
       })}
@@ -679,6 +683,7 @@ export default function TeeTimesClient({
                 {messageError?.id === t.id && (
                   <div style={{ fontSize: 13, color: 'var(--color-mgp-danger)' }}>{messageError.text}</div>
                 )}
+                <TeeTimeComments teeTimeId={t.id} hostId={t.host_id} userId={userId} />
               </article>
             )
           })}

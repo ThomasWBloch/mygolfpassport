@@ -10,7 +10,7 @@ import { createBrowserClient } from '@supabase/ssr'
  * disappears for them immediately (RLS), so callers refresh in onDone.
  */
 
-type TargetType = 'tee_time' | 'user' | 'message'
+type TargetType = 'tee_time' | 'user' | 'message' | 'tee_time_comment'
 
 const REASONS: { value: string; label: string }[] = [
   { value: 'spam', label: 'Spam' },
@@ -24,6 +24,7 @@ const TITLES: Record<TargetType, string> = {
   tee_time: 'Report post',
   user: 'Report user',
   message: 'Report message',
+  tee_time_comment: 'Report comment',
 }
 
 const MAX_DETAILS = 500
