@@ -45,8 +45,9 @@ export default async function YouProfileView() {
   if (!user) redirect('/welcome')
 
   const [profileResult, roundsResult, userBadgesResult] = await Promise.all([
+    // Owner-only view: referral_code is not selectable on `profiles`.
     supabase
-      .from('profiles')
+      .from('my_profile')
       .select('full_name, handicap, home_club, home_country, avatar_url, referral_code')
       .eq('id', user.id)
       .single(),

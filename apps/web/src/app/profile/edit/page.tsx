@@ -24,8 +24,9 @@ export default async function ProfileEditPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/welcome')
 
+  // Owner-only view: the privacy toggles are not selectable on `profiles`.
   const { data: profile } = await supabase
-    .from('profiles')
+    .from('my_profile')
     .select('full_name, handicap, home_club, home_country, is_public, show_ratings_public, allow_messages_from_strangers, show_in_search, show_course_count, hide_from_feeds')
     .eq('id', user.id)
     .single()

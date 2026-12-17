@@ -20,9 +20,12 @@ export type Profile = {
 const PROFILE_FIELDS =
   'full_name, handicap, home_club, home_country, referral_code, is_public, show_ratings_public, allow_messages_from_strangers, show_in_search, show_course_count, hide_from_feeds, push_enabled';
 
+// Own profile only. Reads the owner-only `my_profile` view: private columns
+// (referral_code, push_enabled, privacy toggles) are not selectable on
+// `profiles` for other users' rows.
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('my_profile')
     .select(PROFILE_FIELDS)
     .eq('id', userId)
     .single();
