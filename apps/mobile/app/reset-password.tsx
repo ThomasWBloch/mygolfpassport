@@ -17,7 +17,7 @@ import { supabase } from '@/lib/supabase';
  * user is fully signed in.
  */
 export default function ResetPasswordScreen() {
-  const { session, profileComplete } = useAuth();
+  const { session, profileComplete, needsBirthYear } = useAuth();
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -37,7 +37,7 @@ export default function ResetPasswordScreen() {
       setError(updateError.message);
       return;
     }
-    router.replace(profileComplete === false ? '/onboarding' : '/');
+    router.replace(profileComplete === false ? '/onboarding' : needsBirthYear ? '/age' : '/');
   }
 
   if (!session) {

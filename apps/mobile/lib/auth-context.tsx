@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
-import { fetchProfile } from './profile';
+import { fetchBirthYear, fetchProfile } from './profile';
 import { supabase } from './supabase';
 
 type AuthContextValue = {
@@ -14,6 +14,15 @@ type AuthContextValue = {
   // has no equivalent middleware to run this check per-request.
   profileComplete: boolean | null;
   markOnboarded: () => void;
+  // Age gate (16+). null while unchecked; true = signed in with no birth
+  // year yet → onboarding asks for it, or the /age screen for existing
+  // users. underAge = they entered an age under 16: /too-young deletes the
+  // account and stays up after sign-out until they tap OK.
+  needsBirthYear: boolean | null;
+  markBirthYearSet: () => void;
+  underAge: boolean;
+  markUnderAge: () => void;
+  clearUnderAge: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
@@ -26,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
+  const [needsBirthYear, setNeedsBirthYear] = useState<boolean | null>(null);
+  const [underAge, setUnderAge] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -42,19 +53,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const userId = session?.user.id;
-    if (!userId) { setProfileComplete(null); return; }
+    if (!userId) { setProfileComplete(null); setNeedsBirthYear(null); return; }
     let cancelled = false;
     setProfileComplete(null);
-    fetchProfile(userId)
-      .then((p) => { if (!cancelled) setProfileComplete(!!p?.full_name); })
+    setNeedsBirthYear(null);
+    Promise.all([fetchProfile(userId), fetchBirthYear(userId)])
+      .then(([p, birthYear]) => {
+        if (cancelled) return;
+        setProfileComplete(!!p?.full_name);
+        setNeedsBirthYear(birthYear == null);
+      })
       // Fail open — a transient load error shouldn't trap the user on an
-      // onboarding screen they can't get past.
-      .catch(() => { if (!cancelled) setProfileComplete(true); });
+      // onboarding/age screen they can't get past. The DB still enforces
+      // 16+ on any birth year that is saved.
+      .catch(() => {
+        if (cancelled) return;
+        setProfileComplete(true);
+        setNeedsBirthYear(false);
+      });
     return () => { cancelled = true; };
   }, [session?.user.id]);
 
   function markOnboarded() {
     setProfileComplete(true);
+  }
+
+  function markBirthYearSet() {
+    setNeedsBirthYear(false);
+  }
+
+  function markUnderAge() {
+    setUnderAge(true);
+  }
+
+  function clearUnderAge() {
+    setUnderAge(false);
   }
 
   const signIn: AuthContextValue['signIn'] = async (email, password) => {
@@ -88,7 +121,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, loading, profileComplete, markOnboarded, signIn, signUp, resetPassword, signOut }}>
+    <AuthContext.Provider
+      value={{
+        session, loading, profileComplete, markOnboarded,
+        needsBirthYear, markBirthYearSet, underAge, markUnderAge, clearUnderAge,
+        signIn, signUp, resetPassword, signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

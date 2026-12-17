@@ -145,6 +145,59 @@ export async function saveProfileDetails(userId: string, patch: Partial<ProfileD
   if (error) throw error;
 }
 
+// ── Age gate (16+) ───────────────────────────────────────────────────────
+// Birth year is required (onboarding / the age screen) and locked once set.
+// The DB enforces both: a profile_details trigger raises 'under_16' and
+// 'birth_year_locked'. Age is year-only, same rule as public.i_am_adult().
+
+export const MIN_AGE = 16;
+
+export class UnderAgeError extends Error {
+  constructor() {
+    super('under_16');
+    this.name = 'UnderAgeError';
+  }
+}
+
+/**
+ * Parses a typed 4-digit year. Accepts any year up to this year (including
+ * recent ones) on purpose: a neutral age question that doesn't hint at the
+ * cutoff. Returns null when it isn't a plausible birth year.
+ */
+export function parseBirthYear(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d{4}$/.test(trimmed)) return null;
+  const year = Number(trimmed);
+  const current = new Date().getFullYear();
+  return year >= current - 120 && year <= current ? year : null;
+}
+
+export function isUnderMinAge(birthYear: number): boolean {
+  return new Date().getFullYear() - birthYear < MIN_AGE;
+}
+
+export async function fetchBirthYear(userId: string): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('profile_details')
+    .select('birth_year')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.birth_year as number | null | undefined) ?? null;
+}
+
+/** Saves the birth year; throws UnderAgeError (nothing saved) when under 16. */
+export async function saveBirthYear(userId: string, birthYear: number): Promise<void> {
+  if (isUnderMinAge(birthYear)) throw new UnderAgeError();
+  const { error } = await supabase
+    .from('profile_details')
+    .upsert({ user_id: userId, birth_year: birthYear }, { onConflict: 'user_id' });
+  if (error) {
+    if (error.message.includes('under_16')) throw new UnderAgeError();
+    throw error;
+  }
+}
+
 /**
  * Same query shape as apps/web/src/lib/counts.ts's fetchRoundsForCourseCounts
  * — `parent_round_id IS NULL` is required to avoid double-counting

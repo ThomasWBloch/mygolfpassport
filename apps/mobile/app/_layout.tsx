@@ -63,20 +63,21 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, loading, profileComplete } = useAuth();
+  const { session, loading, profileComplete, needsBirthYear, underAge } = useAuth();
 
   useEffect(() => {
     if (session?.user.id) registerForPushNotifications(session.user.id);
   }, [session?.user.id]);
 
-  const authPending = loading || (session && profileComplete === null);
+  const authPending = loading || (session && (profileComplete === null || needsBirthYear === null));
 
   // Tapping a "friend posted a tee time" push opens Social → Tee times
   // (spec §4e). Only once the signed-in stack is mounted; a tap that
   // cold-started the app is picked up here too. `at` makes the Social
   // screen switch tabs even when it is already open with tab=teetimes.
   const router = useRouter();
-  const signedInReady = !authPending && !!session && profileComplete === true;
+  const signedInReady =
+    !authPending && !!session && !underAge && profileComplete === true && needsBirthYear === false;
   useEffect(() => {
     if (!signedInReady) return;
     return subscribeToTeeTimePushTaps(() => {
@@ -102,13 +103,21 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!session}>
+      <Stack.Protected guard={!session && !underAge}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && profileComplete === false}>
+      {/* Under 16: shown with or without a session — the screen deletes the
+          account (signing out) and must stay up until they tap OK. */}
+      <Stack.Protected guard={underAge}>
+        <Stack.Screen name="too-young" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session && !underAge && profileComplete === false}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && profileComplete === true}>
+      <Stack.Protected guard={!!session && !underAge && profileComplete === true && needsBirthYear === true}>
+        <Stack.Screen name="age" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedInReady}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="log" options={{ presentation: 'modal' }} />
         <Stack.Screen name="messages/[conversationId]" />

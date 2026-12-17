@@ -41,11 +41,6 @@ const GENDER_OPTIONS: { value: NonNullable<ProfileDetails['gender']>; label: str
   { value: 'undisclosed', label: 'Prefer not to say' },
 ];
 
-// Birth year: current year − 10 … current year − 100 (same range as web).
-const CURRENT_YEAR = new Date().getFullYear();
-const BIRTH_YEAR_OPTIONS: number[] = [];
-for (let y = CURRENT_YEAR - 10; y >= CURRENT_YEAR - 100; y--) BIRTH_YEAR_OPTIONS.push(y);
-
 type PrivacyField =
   | 'is_public'
   | 'show_ratings_public'
@@ -134,7 +129,6 @@ export default function EditProfileScreen() {
 
   // About you (profile_details) — saved on each change, like web.
   const [details, setDetails] = useState<ProfileDetails>(DEFAULT_PROFILE_DETAILS);
-  const [birthYearOpen, setBirthYearOpen] = useState(false);
   const [detailsError, setDetailsError] = useState('');
   // Brief "Saved ✓" after each auto-save, so it's clear these fields don't
   // need the "Save changes" button above.
@@ -413,8 +407,8 @@ export default function EditProfileScreen() {
             }}>
               <Text style={{ flex: 1, fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 18, color: colors.ink.tertiary }}>
                 {TEE_TIMES_PUBLIC_ENABLED
-                  ? 'Optional. Changes save automatically. You need a birth year showing 18+ to see and post tee times for everyone.'
-                  : 'Optional. Changes save automatically.'}
+                  ? 'Changes save automatically. You need to be 18+ to see and post tee times for everyone.'
+                  : 'Changes save automatically.'}
               </Text>
               {detailsSaved && (
                 <Text
@@ -426,36 +420,17 @@ export default function EditProfileScreen() {
               )}
             </View>
 
-            <Field label="Birth year">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Birth year, ${details.birth_year ?? 'not set'}`}
-                onPress={() => setBirthYearOpen((o) => !o)}
-                style={[inputStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
-              >
+            {/* Read-only: set once in onboarding / the age screen and locked
+                in the DB (16+ age gate). Corrections go through support. */}
+            <Field label="Year of birth">
+              <View style={[inputStyle, { backgroundColor: colors.paper.creamWarm }]}>
                 <Text style={{ fontFamily: bodyFont.regular, fontSize: 15, color: details.birth_year ? colors.ink.primary : colors.ink.tertiary }}>
                   {details.birth_year ?? 'Not set'}
                 </Text>
-                <Text style={{ color: colors.ink.tertiary, fontSize: 12 }}>{birthYearOpen ? '▲' : '▼'}</Text>
-              </Pressable>
-              {birthYearOpen && (
-                <ScrollView style={dropdownStyle} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                  {[null, ...BIRTH_YEAR_OPTIONS].map((y) => {
-                    const active = details.birth_year === y;
-                    return (
-                      <Pressable
-                        key={y ?? 'none'}
-                        onPress={() => { setBirthYearOpen(false); changeDetail({ birth_year: y }); }}
-                        style={[dropdownRowStyle, active && { backgroundColor: colors.paper.creamWarm }]}
-                      >
-                        <Text style={{ fontFamily: active ? bodyFont.semibold : bodyFont.regular, fontSize: 14, color: colors.ink.primary }}>
-                          {y ?? 'Not set'}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              )}
+              </View>
+              <Text style={{ marginTop: 6, fontFamily: bodyFont.regular, fontSize: 12, lineHeight: 16, color: colors.ink.tertiary }}>
+                Can&apos;t be changed here. If it&apos;s wrong, email feedback@mygolfpassport.golf.
+              </Text>
             </Field>
 
             <Field label="Gender">

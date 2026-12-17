@@ -48,7 +48,7 @@ function verifyOnce(tokenHash: string, type: EmailOtpType): Promise<boolean> {
 
 export default function ConfirmScreen() {
   const { token_hash: tokenHash, type } = useLocalSearchParams<{ token_hash?: string; type?: string }>();
-  const { session, profileComplete } = useAuth();
+  const { session, profileComplete, needsBirthYear } = useAuth();
   const router = useRouter();
   const [verified, setVerified] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,9 +75,9 @@ export default function ConfirmScreen() {
       router.replace('/reset-password');
       return;
     }
-    if (profileComplete === null) return;
-    router.replace(profileComplete ? '/' : '/onboarding');
-  }, [verified, session, profileComplete, type, router]);
+    if (profileComplete === null || needsBirthYear === null) return;
+    router.replace(!profileComplete ? '/onboarding' : needsBirthYear ? '/age' : '/');
+  }, [verified, session, profileComplete, needsBirthYear, type, router]);
 
   return (
     <View

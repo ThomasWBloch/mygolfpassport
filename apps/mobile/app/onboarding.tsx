@@ -5,12 +5,13 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import AuthButton from '@/components/auth/AuthButton';
 import AuthInput from '@/components/auth/AuthInput';
+import BirthYearInput from '@/components/auth/BirthYearInput';
 import Toggle from '@/components/Toggle';
 import { useAuth } from '@/lib/auth-context';
 import { COUNTRY_OPTIONS } from '@/lib/countries';
 import { searchClubs, type ClubResult } from '@/lib/courses';
 import { bodyFont, displayFont } from '@/lib/fonts';
-import { sendWelcomeMessage, updateProfile } from '@/lib/profile';
+import { parseBirthYear, saveBirthYear, sendWelcomeMessage, UnderAgeError, updateProfile } from '@/lib/profile';
 
 /**
  * Shown once, right after first sign-in, whenever profiles.full_name is
@@ -23,10 +24,14 @@ import { sendWelcomeMessage, updateProfile } from '@/lib/profile';
  * club/handicap are optional" rule as web's /onboarding.
  */
 export default function OnboardingScreen() {
-  const { session, markOnboarded } = useAuth();
+  const { session, markOnboarded, needsBirthYear, markBirthYearSet, markUnderAge } = useAuth();
   const userId = session?.user.id;
 
   const [fullName, setFullName] = useState((session?.user.user_metadata?.full_name as string | undefined) ?? '');
+  // Required (16+ age gate) unless this account already has one.
+  const [birthYearText, setBirthYearText] = useState('');
+  const birthYear = parseBirthYear(birthYearText);
+  const askBirthYear = needsBirthYear !== false;
   const [homeCountry, setHomeCountry] = useState('');
   const [countryQuery, setCountryQuery] = useState('');
   const [countryOpen, setCountryOpen] = useState(false);
@@ -53,13 +58,18 @@ export default function OnboardingScreen() {
     ? COUNTRY_OPTIONS.filter((c) => c.label.toLowerCase().includes(countryQuery.trim().toLowerCase())).slice(0, 8)
     : [];
 
-  const canSubmit = !saving && fullName.trim().length > 0;
+  const canSubmit = !saving && fullName.trim().length > 0 && (!askBirthYear || birthYear != null);
 
   async function handleSubmit() {
     if (!canSubmit || !userId) return;
     setSaving(true);
     setError('');
     try {
+      // Birth year first: under 16 stops here, before any profile is saved.
+      if (askBirthYear && birthYear != null) {
+        await saveBirthYear(userId, birthYear);
+        markBirthYearSet();
+      }
       await updateProfile(userId, {
         full_name: fullName.trim(),
         handicap: handicap !== '' ? parseFloat(handicap) : null,
@@ -72,6 +82,10 @@ export default function OnboardingScreen() {
       sendWelcomeMessage().catch(() => {});
       markOnboarded();
     } catch (err) {
+      if (err instanceof UnderAgeError) {
+        markUnderAge();
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Could not save your profile.');
       setSaving(false);
     }
@@ -113,6 +127,8 @@ export default function OnboardingScreen() {
           placeholder="Your name"
           autoCapitalize="words"
         />
+
+        {askBirthYear && <BirthYearInput value={birthYearText} onChangeText={setBirthYearText} />}
 
         <View style={{ marginBottom: 16 }}>
           <AuthInput
