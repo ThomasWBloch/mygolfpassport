@@ -6,12 +6,20 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import AuthButton from '@/components/auth/AuthButton';
 import AuthInput from '@/components/auth/AuthInput';
 import BirthYearInput from '@/components/auth/BirthYearInput';
+import ConfirmBirthYear from '@/components/auth/ConfirmBirthYear';
 import Toggle from '@/components/Toggle';
 import { useAuth } from '@/lib/auth-context';
 import { COUNTRY_OPTIONS } from '@/lib/countries';
 import { searchClubs, type ClubResult } from '@/lib/courses';
 import { bodyFont, displayFont } from '@/lib/fonts';
-import { parseBirthYear, saveBirthYear, sendWelcomeMessage, UnderAgeError, updateProfile } from '@/lib/profile';
+import {
+  isUnderMinAge,
+  parseBirthYear,
+  saveBirthYear,
+  sendWelcomeMessage,
+  UnderAgeError,
+  updateProfile,
+} from '@/lib/profile';
 
 /**
  * Shown once, right after first sign-in, whenever profiles.full_name is
@@ -32,6 +40,9 @@ export default function OnboardingScreen() {
   const [birthYearText, setBirthYearText] = useState('');
   const birthYear = parseBirthYear(birthYearText);
   const askBirthYear = needsBirthYear !== false;
+  // Under 16 is confirmed before anything happens (typo guard). A brand-new
+  // account has nothing to lose, so a confirmed under-16 deletes it.
+  const [confirmYear, setConfirmYear] = useState<number | null>(null);
   const [homeCountry, setHomeCountry] = useState('');
   const [countryQuery, setCountryQuery] = useState('');
   const [countryOpen, setCountryOpen] = useState(false);
@@ -62,6 +73,10 @@ export default function OnboardingScreen() {
 
   async function handleSubmit() {
     if (!canSubmit || !userId) return;
+    if (askBirthYear && birthYear != null && isUnderMinAge(birthYear)) {
+      setConfirmYear(birthYear);
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -83,7 +98,7 @@ export default function OnboardingScreen() {
       markOnboarded();
     } catch (err) {
       if (err instanceof UnderAgeError) {
-        markUnderAge();
+        markUnderAge('delete');
         return;
       }
       setError(err instanceof Error ? err.message : 'Could not save your profile.');
@@ -128,7 +143,9 @@ export default function OnboardingScreen() {
           autoCapitalize="words"
         />
 
-        {askBirthYear && <BirthYearInput value={birthYearText} onChangeText={setBirthYearText} />}
+        {askBirthYear && (
+          <BirthYearInput value={birthYearText} onChangeText={(t) => { setBirthYearText(t); setConfirmYear(null); }} />
+        )}
 
         <View style={{ marginBottom: 16 }}>
           <AuthInput
@@ -221,7 +238,15 @@ export default function OnboardingScreen() {
           <Text style={{ color: colors.state.danger, fontFamily: bodyFont.regular, fontSize: 13, marginBottom: 12 }}>{error}</Text>
         )}
 
-        <AuthButton label="Issue my passport" onPress={handleSubmit} disabled={!canSubmit} loading={saving} />
+        {confirmYear != null ? (
+          <ConfirmBirthYear
+            year={confirmYear}
+            onConfirm={() => markUnderAge('delete')}
+            onChangeYear={() => { setConfirmYear(null); setBirthYearText(''); }}
+          />
+        ) : (
+          <AuthButton label="Issue my passport" onPress={handleSubmit} disabled={!canSubmit} loading={saving} />
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

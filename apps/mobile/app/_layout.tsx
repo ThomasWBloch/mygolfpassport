@@ -107,8 +107,8 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       {/* Under 16: shown with or without a session — the screen deletes the
-          account (signing out) and must stay up until they tap OK. */}
-      <Stack.Protected guard={underAge}>
+          account or signs out, and must stay up until they tap OK. */}
+      <Stack.Protected guard={!!underAge}>
         <Stack.Screen name="too-young" />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !underAge && profileComplete === false}>

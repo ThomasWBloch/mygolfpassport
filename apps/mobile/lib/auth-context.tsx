@@ -16,18 +16,22 @@ type AuthContextValue = {
   markOnboarded: () => void;
   // Age gate (16+). null while unchecked; true = signed in with no birth
   // year yet → onboarding asks for it, or the /age screen for existing
-  // users. underAge = they entered an age under 16: /too-young deletes the
-  // account and stays up after sign-out until they tap OK.
+  // users. underAge = they confirmed an age under 16: /too-young either
+  // deletes the account ('delete': a brand-new sign-up, nothing to lose) or
+  // only signs out ('signOut': an existing user — no data is lost if it was
+  // a mistake). It stays up after sign-out until they tap OK.
   needsBirthYear: boolean | null;
   markBirthYearSet: () => void;
-  underAge: boolean;
-  markUnderAge: () => void;
+  underAge: UnderAgeAction | null;
+  markUnderAge: (action: UnderAgeAction) => void;
   clearUnderAge: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 };
+
+export type UnderAgeAction = 'delete' | 'signOut';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -36,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
   const [needsBirthYear, setNeedsBirthYear] = useState<boolean | null>(null);
-  const [underAge, setUnderAge] = useState(false);
+  const [underAge, setUnderAge] = useState<UnderAgeAction | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -82,12 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNeedsBirthYear(false);
   }
 
-  function markUnderAge() {
-    setUnderAge(true);
+  function markUnderAge(action: UnderAgeAction) {
+    setUnderAge(action);
   }
 
   function clearUnderAge() {
-    setUnderAge(false);
+    setUnderAge(null);
   }
 
   const signIn: AuthContextValue['signIn'] = async (email, password) => {
